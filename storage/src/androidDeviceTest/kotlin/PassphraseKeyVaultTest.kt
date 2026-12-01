@@ -1,0 +1,71 @@
+import com.spiritfenix.veil.storage.vault.*
+import kotlinx.coroutines.test.runTest
+import kotlin.test.*
+
+class InMemoryBlobStorage : BlobStorage {
+	val map = mutableMapOf<String, ByteArray>()
+	override suspend fun read(name: String) = map[name]?.copyOf()
+	override suspend fun write(name: String, data: ByteArray) { map[name] = data.copyOf() }
+	override suspend fun delete(name: String) { map.remove(name) }
+}
+
+class PassphraseKeyVaultTest {
+	// Low iteration count keeps these fast; the real count is covered by the PBKDF2 timing test.
+	private suspend fun open(s: BlobStorage, pass: String = "correct horse") =
+		PassphraseKeyVault.open(s, pass, iterations = 1_000)
+
+	@Test
+	fun putGetRoundTrip() = runTest {
+		val vault = open(InMemoryBlobStorage())
+		vault.put("k", byteArrayOf(1, 2, 3))
+		assertContentEquals(byteArrayOf(1, 2, 3), vault.get("k"))
+		assertNull(vault.get("missing"))
+	}
+
+	@Test
+	fun survivesRestart() = runTest {
+		val storage = InMemoryBlobStorage()
+		open(storage).put("k", byteArrayOf(7))
+		val reopened = open(storage)                      // a "restart": new instance, same storage
+		assertContentEquals(byteArrayOf(7), reopened.get("k"))
+	}
+
+	@Test
+	fun destroyRemovesTheEntry() = runTest {
+		val vault = open(InMemoryBlobStorage())
+		vault.put("k", byteArrayOf(1))
+		vault.destroy("k")
+		assertNull(vault.get("k"))
+	}
+
+	@Test
+	fun wrongPassphraseFailsCleanly() = runTest {
+		val storage = InMemoryBlobStorage()
+		open(storage).put("k", byteArrayOf(1))
+		assertFailsWith<WrongPassphraseException> { open(storage, "wrong horse") }
+	}
+
+	@Test
+	fun tamperedBlobIsRejected() = runTest {
+		val storage = InMemoryBlobStorage()
+		val vault = open(storage)
+		vault.put("k", byteArrayOf(1, 2, 3))
+		val name = entryName("k")
+		val blob = storage.map[name]!!
+		blob[blob.lastIndex] = (blob[blob.lastIndex].toInt() xor 1).toByte()
+		assertFails { vault.get("k") }
+	}
+
+	@Test
+	fun entriesAreBoundToTheirId() = runTest {
+		val storage = InMemoryBlobStorage()
+		val vault = open(storage)
+		vault.put("a", byteArrayOf(1))
+		vault.put("b", byteArrayOf(2))
+		// Swap the stored blobs: the associated data (the id) must make this fail.
+		val a = storage.map[entryName("a")]!!
+		storage.map[entryName("a")] = storage.map[entryName("b")]!!
+		storage.map[entryName("b")] = a
+		assertFails { vault.get("a") }
+	}
+}

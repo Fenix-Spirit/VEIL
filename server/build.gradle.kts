@@ -3,7 +3,7 @@ plugins {
 }
 
 dependencies {
-	implementation(project(":shared"))
+	implementation(project(":protocol"))
 	implementation(libs.ktor.server.core)
 	implementation(libs.ktor.server.netty)
 	testImplementation(kotlin("test"))
