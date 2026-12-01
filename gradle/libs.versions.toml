@@ -9,6 +9,7 @@ coroutines = "1.11.0"
 junit = "1.3.0"
 androidTestRunner = "1.7.0"
 kotlinxIo = "0.9.3"
+kotlinxBrowser = "0.6.1"
 
 [libraries]
 kotlinx-io-core = { module = "org.jetbrains.kotlinx:kotlinx-io-core", version.ref = "kotlinxIo" }
@@ -20,6 +21,7 @@ ktor-server-netty = { module = "io.ktor:ktor-server-netty", version.ref = "ktor"
 cryptography-core = { group = "dev.whyoleg.cryptography", name = "cryptography-core", version.ref = "cryptography"}
 cryptography-optimal-providers = { group = "dev.whyoleg.cryptography", name = "cryptography-provider-optimal", version.ref = "cryptography"}
 cryptography-provider-jdk-bc = { module = "dev.whyoleg.cryptography:cryptography-provider-jdk-bc", version.ref = "cryptography"}
+kotlinx-browser = { module = "org.jetbrains.kotlinx:kotlinx-browser", version.ref = "kotlinxBrowser" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 androidx-test-runner = {module = "androidx.test:runner", version.ref = "androidTestRunner"}
