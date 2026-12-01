@@ -13,4 +13,8 @@ dependencyResolutionManagement {
 	}
 }
 rootProject.name = "VEIL"
-include(":shared", ":android", ":desktop", ":server", ":web")
+include(
+	":protocol", ":crypto", ":storage", ":client", ":ui",
+	":androidApp", ":desktopApp", ":webApp",
+	":server", ":integration-tests",
+)

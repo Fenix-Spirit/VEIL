@@ -8,11 +8,16 @@
         <option name="modules">
           <set>
             <option value="$PROJECT_DIR$" />
-            <option value="$PROJECT_DIR$/android" />
-            <option value="$PROJECT_DIR$/desktop" />
+            <option value="$PROJECT_DIR$/androidApp" />
+            <option value="$PROJECT_DIR$/client" />
+            <option value="$PROJECT_DIR$/crypto" />
+            <option value="$PROJECT_DIR$/desktopApp" />
+            <option value="$PROJECT_DIR$/integration-tests" />
+            <option value="$PROJECT_DIR$/protocol" />
             <option value="$PROJECT_DIR$/server" />
-            <option value="$PROJECT_DIR$/shared" />
-            <option value="$PROJECT_DIR$/web" />
+            <option value="$PROJECT_DIR$/storage" />
+            <option value="$PROJECT_DIR$/ui" />
+            <option value="$PROJECT_DIR$/webApp" />
           </set>
         </option>
         <option name="myGradleHome" value="" />

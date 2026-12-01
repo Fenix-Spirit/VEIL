@@ -1,0 +1,8 @@
+<component name="ArtifactManager">
+  <artifact type="jar" name="webApp-wasm-js-0.0.1">
+    <output-path>$PROJECT_DIR$/webApp/build/libs</output-path>
+    <root id="archive" name="webApp-wasm-js-0.0.1.jar">
+      <element id="module-output" name="VEIL.webApp.wasmJsMain" />
+    </root>
+  </artifact>
+</component>
