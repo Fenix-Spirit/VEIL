@@ -5,6 +5,7 @@ plugins {
 	alias(libs.plugins.composeCompiler) apply false
 	alias(libs.plugins.androidApplication) apply false
 	alias(libs.plugins.androidMultiplatformLibrary) apply false
+	alias(libs.plugins.kotlinxSerialization) apply false
 }
 allprojects {
 	group = "com.spiritfenix.veil"
