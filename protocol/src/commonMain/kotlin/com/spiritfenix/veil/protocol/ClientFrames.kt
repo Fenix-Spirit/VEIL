@@ -30,7 +30,12 @@ data class SendMessage(
 	val payload: Payload,
 	val ephemeral: Boolean = false,
 	override val v: Int = PROTOCOL_VERSION
-) : ClientFrame
+) : ClientFrame{
+
+	override fun toString(): String {
+		return "SendMessage(id=$id, ephemeral=$ephemeral, v=$v)"
+	}
+}
 
 /**
  * @param id 'id' is the id of the message being acknowledged, not the id of this frame
