@@ -12,18 +12,32 @@ sealed interface ClientFrame {
 
 @Serializable
 @SerialName("auth")
-class Auth(
+data class Auth(
 	override val id: String,
-	override val v: Int = PROTOCOL_VERSION,
-	val token: String
-) : ClientFrame {}
+	val token: String,
+	override val v: Int = PROTOCOL_VERSION
+) : ClientFrame {
+	override fun toString(): String {
+		return "Auth(id=$id, v=$v)"
+	}
+}
 
 @Serializable
 @SerialName("message.send")
-class SendMessage(
+data class SendMessage(
 	override val id: String,
-	override val v: Int = PROTOCOL_VERSION,
 	val to: String,
+	val payload: Payload,
 	val ephemeral: Boolean = false,
-	val payload: Payload
-) : ClientFrame {}
+	override val v: Int = PROTOCOL_VERSION
+) : ClientFrame
+
+/**
+ * @param id 'id' is the id of the message being acknowledged, not the id of this frame
+ */
+@Serializable
+@SerialName("message.ack")
+data class Ack(
+	override val id: String,
+	override val v: Int = PROTOCOL_VERSION
+) : ClientFrame
