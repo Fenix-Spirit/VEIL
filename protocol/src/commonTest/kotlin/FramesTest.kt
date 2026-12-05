@@ -13,7 +13,8 @@ class FramesTest {
 		ephemeral = true,
 		payload = Payload(
 			hdr = PayloadHeader(
-				n = 2
+				n = 2,
+				suite = 1
 			),
 			ct = "AECC"
 		)
@@ -22,7 +23,7 @@ class FramesTest {
 		id = "m1",
 		from = "bob@server",
 		timestampMillis = 1_764_000_000_000L,
-		payload = Payload(hdr = PayloadHeader(n = 2), ct = "AECC"),
+		payload = Payload(hdr = PayloadHeader(n = 2, suite = 1), ct = "AECC"),
 		ephemeral = true
 	)
 
@@ -48,13 +49,13 @@ class FramesTest {
 		val jsonAuth = ProtocolJson.encodeToString(auth)
 		val jsonMessage = ProtocolJson.encodeToString(message)
 		assertEquals("""{"type":"auth","id":"a1","token":"tok","v":1}""", jsonAuth)
-		assertEquals("""{"type":"message.send","id":"m1","to":"alice@server","payload":{"hdr":{"n":2,"v":1},"ct":"AECC"},"ephemeral":true,"v":1}""", jsonMessage)
+		assertEquals("""{"type":"message.send","id":"m1","to":"alice@server","payload":{"hdr":{"n":2,"suite":1,"v":1},"ct":"AECC"},"ephemeral":true,"v":1}""", jsonMessage)
 	}
 
 	@Test
 	fun serverFrameShapeTest() {
 		val json = ProtocolJson.encodeToString(delivery)
-		assertEquals("""{"type":"message.deliver","id":"m1","from":"bob@server","timestampMillis":1764000000000,"payload":{"hdr":{"n":2,"v":1},"ct":"AECC"},"ephemeral":true,"v":1}""", json)
+		assertEquals("""{"type":"message.deliver","id":"m1","from":"bob@server","timestampMillis":1764000000000,"payload":{"hdr":{"n":2,"suite":1,"v":1},"ct":"AECC"},"ephemeral":true,"v":1}""", json)
 	}
 
 	@Test

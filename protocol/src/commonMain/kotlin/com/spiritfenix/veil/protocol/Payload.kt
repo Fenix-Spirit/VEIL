@@ -4,6 +4,7 @@ import kotlinx.serialization.Serializable
 
 /**
  * @param n message number
+ * @param suite identifier of encryption methods used. Validated by client, not protocol or crypto
  * @param ik identityKey
  * @param ek ephemeralKey
  * @param spk signedPrekey
@@ -12,6 +13,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class PayloadHeader(
 	val n: Int,
+	val suite: Int,
 	val ik: String? = null,
 	val ek: String? = null,
 	val spk: Int? = null,
