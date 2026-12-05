@@ -15,4 +15,5 @@ val ProtocolJson: Json = Json{
 	explicitNulls = false
 	ignoreUnknownKeys = true
 	classDiscriminator = "type"
+	coerceInputValues = true
 }

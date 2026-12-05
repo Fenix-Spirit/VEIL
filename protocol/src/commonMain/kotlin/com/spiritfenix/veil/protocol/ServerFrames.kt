@@ -62,3 +62,15 @@ data class MessageExpired(
 	override val id: String,
 	override val v: Int = PROTOCOL_VERSION
 ) : ServerFrame
+
+/**
+ * @param id 'id' here is the id of the frame that caused this error. If the frame could not be parsed there is no id, so this is the empty string.
+ */
+@Serializable
+@SerialName("error")
+data class ErrorFrame(
+	override val id: String,
+	val code: ErrorCode = ErrorCode.UNKNOWN_ERROR,
+	val retryable: Boolean,
+	override val v: Int = PROTOCOL_VERSION
+) : ServerFrame
