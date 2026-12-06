@@ -1,0 +1,9 @@
+package com.spiritfenix.veil.protocol.restdtos.keys
+
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class OneTimePrekey(
+	val id: String,
+	val publicKey: Int
+)
