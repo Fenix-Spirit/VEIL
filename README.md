@@ -2,8 +2,6 @@
 
 *Veil Encrypts In Layers.* A privacy-focused chat app (Android, Desktop, Web) with a "blind relay" server, written in Kotlin Multiplatform.
 
-Final project (PAP) 2026/2027. Experimental and not audited.
-
 ## Modules
 
 | Module | Kind | Purpose |
@@ -48,13 +46,14 @@ Every algorithm VEIL uses must be replaceable without redesigning the app, and d
 | Suite | Contents | Status |
 |---|---|---|
 | 1 classic | X25519, Ed25519, AES-256-GCM, HKDF-SHA256 | Spikes pass on JVM, Wasm and Android; to be put behind the interfaces in M1 |
-| 2 hybrid-pq | suite 1 plus ML-KEM-768 in the handshake | Designed; spike planned |
+| 2 hybrid-pq | suite 1 plus ML-KEM-768 in the handshake (Ed25519 signatures) | Designed; spike planned. Default post-quantum suite |
+| 3 pure-pq | ML-KEM-768 + ML-DSA-65, no classical algorithms | Designed only (stretch): needs a KEM-based authenticated handshake |
 
-**Post-quantum.** X25519 and Ed25519 are not quantum-safe (recorded handshakes could be decrypted later); AES-256-GCM, HKDF-SHA256, SHA-256 and PBKDF2 are not the concern. `cryptography-kotlin` 0.6.0 has no ML-KEM, so the candidates are KyberKotlin (first) and Kodium (cross-check only, not a dependency). The spike must pass NIST known-answer vectors on JVM, Android and Wasm and interoperate with a second implementation. Ed25519 stays: neither candidate offers a post-quantum signature. Limits: young unaudited libraries, and no constant-time guarantee in pure Kotlin.
+**Post-quantum.** X25519 and Ed25519 are not quantum-safe (recorded handshakes could be decrypted later); AES-256-GCM, HKDF-SHA256, SHA-256 and PBKDF2 are not the concern. Hybrid is the default because the handshake gets its authentication from Diffie-Hellman, ML-KEM cannot replace that directly, and the algorithms are young: a hybrid needs both to be broken. `cryptography-kotlin` 0.6.0 has no ML-KEM or ML-DSA; a development branch adds both (JDK, BouncyCastle, OpenSSL3, WebCrypto, CryptoKit providers) but it is not released. The plan is to use it once released (fallback: KyberKotlin; Kodium only as a cross-check). The spike must pass NIST known-answer vectors on JVM, Android and Wasm; on Web, a post-quantum suite is offered only if the browser's WebCrypto supports it, and the classic suite remains the fallback. Limits: young unaudited libraries, and no constant-time guarantee everywhere.
 
 ## Status
 
-Built: crypto and vault spikes (with tests), repo structure, the `protocol` module (`Auth` and `SendMessage` frames, `Payload`, pinned JSON wire format). Next: M1, the server, accounts and the first end-to-end message, starting with the cipher-suite seam. Planning and decisions live in the project notes.
+Built: crypto and vault spikes (with tests), repo structure, and the `protocol` module (WebSocket frames, payload, REST DTOs, pinned JSON wire format, suite id in payload headers and key bundles). Next: M1, the server, accounts and the first end-to-end message, starting with the cipher-suite interfaces in `crypto`. Planning and decisions live in the project notes.
 
 ## Tests
 
