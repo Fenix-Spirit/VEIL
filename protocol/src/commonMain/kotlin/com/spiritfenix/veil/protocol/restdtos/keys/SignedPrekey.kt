@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class SignedPrekey(
-	val id: String,
-	val publicKey: Int,
+	val id: Int,
+	val publicKey: String,
 	val signature: String
 )

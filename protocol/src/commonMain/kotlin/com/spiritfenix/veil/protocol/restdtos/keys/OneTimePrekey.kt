@@ -4,6 +4,6 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class OneTimePrekey(
-	val id: String,
-	val publicKey: Int
+	val id: Int,
+	val publicKey: String
 )
