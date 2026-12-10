@@ -11,6 +11,7 @@ androidTestRunner = "1.7.0"
 kotlinxIo = "0.9.3"
 kotlinxBrowser = "0.6.1"
 kotlinxSerialization = "1.13.0"
+logback = "1.6.8"
 
 [libraries]
 kotlinx-io-core = { module = "org.jetbrains.kotlinx:kotlinx-io-core", version.ref = "kotlinxIo" }
@@ -22,6 +23,7 @@ ktor-server-content-negotiation = {module = "io.ktor:ktor-server-content-negotia
 ktor-server-core = { module = "io.ktor:ktor-server-core", version.ref = "ktor" }
 ktor-server-netty = { module = "io.ktor:ktor-server-netty", version.ref = "ktor" }
 ktor-server-test-host = {module = "io.ktor:ktor-server-test-host", version.ref = "ktor"}
+logback = {module = "ch.qos.logback:logback-classic", version.ref = "logback"}
 cryptography-core = { group = "dev.whyoleg.cryptography", name = "cryptography-core", version.ref = "cryptography"}
 cryptography-optimal-providers = { group = "dev.whyoleg.cryptography", name = "cryptography-provider-optimal", version.ref = "cryptography"}
 cryptography-provider-jdk-bc = { module = "dev.whyoleg.cryptography:cryptography-provider-jdk-bc", version.ref = "cryptography"}
