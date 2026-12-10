@@ -19,6 +19,6 @@ data class RegisterRequest(
 	val ageConfirmed: Boolean
 ) {
 	override fun toString(): String {
-		return "RegisterRequest(, keyBundle=${keyBundle.oneTimePrekeys.size}, termsVersion=$termsVersion, ageConfirmed=$ageConfirmed)"
+		return "RegisterRequest(keyBundle=${keyBundle.oneTimePrekeys.size}, termsVersion=$termsVersion, ageConfirmed=$ageConfirmed)"
 	}
 }
