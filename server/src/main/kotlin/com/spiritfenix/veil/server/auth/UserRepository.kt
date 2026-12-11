@@ -6,12 +6,12 @@ package com.spiritfenix.veil.server.auth
  */
 interface UserRepository {
 	/**
-	 * @return User, null if the user already exists
+	 * @return User, null means the username is already taken; nothing else makes this return null
 	 */
 	suspend fun createUser(username: String, passwordHash: String): User?
 
 	/**
-	 *@return User, null if the user does not exist
+	 * @return User, null if the user does not exist
 	 */
-	suspend fun getUser(username: String): User?
+	suspend fun findUser(username: String): User?
 }
