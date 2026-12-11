@@ -1,0 +1,12 @@
+import com.spiritfenix.veil.server.auth.User
+import kotlin.test.Test
+import kotlin.test.assertFalse
+
+class UserTest {
+	@Test
+	fun noLeakUser(){
+		val user = User("test", "HASH-7c2e91")
+		assertFalse("HASH-7c2e91" in user.toString())
+		assertFalse("test" in user.toString())
+	}
+}
