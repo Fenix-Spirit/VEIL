@@ -1,5 +1,6 @@
 package com.spiritfenix.veil.server
 
+import com.spiritfenix.veil.server.auth.InMemoryUserRepository
 import com.spiritfenix.veil.server.auth.authRoutes
 import com.spiritfenix.veil.server.health.healthRoutes
 import com.spiritfenix.veil.server.plugins.*
@@ -27,8 +28,9 @@ fun Application.module() {
 	configureSerialization()
 	configureErrorHandling()
 
+	val users = InMemoryUserRepository()
 	routing {
 		healthRoutes()
-		authRoutes()
+		authRoutes(users)
 	}
 }
