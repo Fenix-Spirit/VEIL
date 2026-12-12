@@ -7,6 +7,7 @@ import com.spiritfenix.veil.protocol.restdtos.auth.RegisterRequest
 import com.spiritfenix.veil.protocol.restdtos.keys.KeyBundle
 import com.spiritfenix.veil.protocol.restdtos.keys.OneTimePrekey
 import com.spiritfenix.veil.protocol.restdtos.keys.SignedPrekey
+import com.spiritfenix.veil.server.auth.InMemoryUserRepository
 import com.spiritfenix.veil.server.module
 import io.ktor.client.call.body
 import io.ktor.serialization.kotlinx.json.json
@@ -22,7 +23,7 @@ class RegisterTest {
 	@Test
 	fun registerEndpointWorks() = testApplication {
 		application {
-			module()
+			module(InMemoryUserRepository())
 		}
 		client = createClient {
 			install(ContentNegotiation) { json(ProtocolJson) }
@@ -57,7 +58,7 @@ class RegisterTest {
 	@Test
 	fun nonJsonBodyFails() = testApplication {
 		application {
-			module()
+			module(InMemoryUserRepository())
 		}
 		client = createClient {
 			install(ContentNegotiation) { json(ProtocolJson) }
@@ -74,7 +75,7 @@ class RegisterTest {
 	@Test
 	fun missingRequiredFieldRejected() = testApplication {
 		application {
-			module()
+			module(InMemoryUserRepository())
 		}
 		client = createClient {
 			install(ContentNegotiation) { json(ProtocolJson) }
@@ -91,7 +92,7 @@ class RegisterTest {
 	@Test
 	fun noLeakTest() = testApplication {
 		application {
-			module()
+			module(InMemoryUserRepository())
 		}
 		client = createClient {
 			install(ContentNegotiation) { json(ProtocolJson) }

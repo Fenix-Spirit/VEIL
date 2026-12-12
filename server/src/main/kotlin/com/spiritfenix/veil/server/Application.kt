@@ -1,6 +1,7 @@
 package com.spiritfenix.veil.server
 
 import com.spiritfenix.veil.server.auth.InMemoryUserRepository
+import com.spiritfenix.veil.server.auth.UserRepository
 import com.spiritfenix.veil.server.auth.authRoutes
 import com.spiritfenix.veil.server.health.healthRoutes
 import com.spiritfenix.veil.server.plugins.*
@@ -20,15 +21,14 @@ fun main() {
 		Netty,
 		port = port
 	) {
-		module()
+		module(InMemoryUserRepository())
 	}.start(wait = true)
 }
 
-fun Application.module() {
+fun Application.module(users: UserRepository) {
 	configureSerialization()
 	configureErrorHandling()
 
-	val users = InMemoryUserRepository()
 	routing {
 		healthRoutes()
 		authRoutes(users)

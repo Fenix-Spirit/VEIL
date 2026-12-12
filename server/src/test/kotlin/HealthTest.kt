@@ -1,3 +1,4 @@
+import com.spiritfenix.veil.server.auth.InMemoryUserRepository
 import com.spiritfenix.veil.server.module
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
@@ -10,7 +11,7 @@ class HealthTest {
 	@Test
 	fun healthEndpointReturnsOK() = testApplication {
 		application {
-			module()
+			module(InMemoryUserRepository())
 		}
 
 		val response = client.get("/health")
@@ -21,7 +22,7 @@ class HealthTest {
 	@Test
 	fun wrongRouteReturnsNotFound() = testApplication {
 		application {
-			module()
+			module(InMemoryUserRepository())
 		}
 
 		val response = client.get("/wrong")

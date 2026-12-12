@@ -8,9 +8,13 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.post
 
-fun Route.authRoutes() {
+fun Route.authRoutes(users: UserRepository) {
 	post("/v1/auth/register") {
-		val registerRequest = call.receive<RegisterRequest>()
-		call.respond(HttpStatusCode.Created,AuthResponse("${registerRequest.username}@server","d123","a12345","r12345",9999L))
+		val registerUser = call.receive<RegisterRequest>()
+		val username = normalizeUsername(registerUser.username)
+			?: return@post call.respond(HttpStatusCode.BadRequest)
+		users.createUser(username, "not-a-real-hash")
+			?: return@post call.respond(HttpStatusCode.Conflict)
+		call.respond(HttpStatusCode.Created,AuthResponse("$username@server","d123","a12345","r12345",9999L))
 	}
 }
