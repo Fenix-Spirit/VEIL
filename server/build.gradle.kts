@@ -4,6 +4,7 @@ plugins {
 
 dependencies {
 	implementation(project(":protocol"))
+	implementation(libs.kotlinx.coroutines.core)
 	implementation(libs.ktor.server.core)
 	implementation(libs.ktor.server.netty)
 	implementation(libs.ktor.serialization)
@@ -14,4 +15,5 @@ dependencies {
 	testImplementation(kotlin("test"))
 	testImplementation(libs.ktor.server.test.host)
 	testImplementation(libs.ktor.client.content.negotiation)
+	testImplementation(libs.kotlinx.coroutines.test)
 }
