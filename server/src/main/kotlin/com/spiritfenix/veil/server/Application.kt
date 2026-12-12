@@ -9,6 +9,7 @@ import io.ktor.server.application.*
 import io.ktor.server.engine.*
 import io.ktor.server.netty.*
 import io.ktor.server.routing.*
+import org.slf4j.LoggerFactory
 
 fun main() {
 	val rawPort = System.getenv("PORT")
@@ -21,11 +22,14 @@ fun main() {
 		Netty,
 		port = port
 	) {
-		module(InMemoryUserRepository())
+		module(userRepositoryFor(System.getenv("STORE")))
 	}.start(wait = true)
 }
 
 fun Application.module(users: UserRepository) {
+	if (users is InMemoryUserRepository) {
+		LoggerFactory.getLogger("main").warn("Using InMemoryUserRepository")
+	}
 	configureSerialization()
 	configureErrorHandling()
 
