@@ -2,6 +2,7 @@ package com.spiritfenix.veil.server.auth
 
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlin.uuid.Uuid
 
 /**
  * this should be used ONLY for development, NOT FOR PRODUCTION
@@ -12,7 +13,7 @@ class InMemoryUserRepository : UserRepository {
 
 	override suspend fun createUser(username: String, passwordHash: String): User? = mutex.withLock {
 		if (username !in users) {
-			val newUser = User(username, passwordHash)
+			val newUser = User(Uuid.random(),username, passwordHash)
 			users[username] = newUser
 			newUser
 		}
