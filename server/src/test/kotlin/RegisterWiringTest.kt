@@ -105,4 +105,22 @@ class RegisterWiringTest {
 		val auth = client.register("Alice").body<AuthResponse>()
 		assertEquals("alice@server", auth.handle)
 	}
+
+	@Test
+	fun invalidUsernameCostsNoHash() = testApplication {
+		val hasher = CountingHasher()
+		application { module(InMemoryUserRepository(), hasher) }
+		jsonClient().register("a@b")
+		assertEquals(0, hasher.hashes.get())
+	}
+
+	@Test
+	fun takenUsernameStillCostsAHash() = testApplication {
+		val hasher = CountingHasher()
+		application { module(InMemoryUserRepository(), hasher) }
+		val client = jsonClient()
+		client.register("alice")
+		client.register("alice")
+		assertEquals(2, hasher.hashes.get())
+	}
 }

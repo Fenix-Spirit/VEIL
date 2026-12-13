@@ -8,7 +8,7 @@ import kotlin.test.assertTrue
 
 class Argon2PasswordHasherTest {
 	// Tiny parameters, for speed in tests only.
-	private val hasher = Argon2PasswordHasher(memoryKiB = 64, iterations = 1, parallelism = 1)
+	private val hasher = testHasher
 
 	@Test
 	fun correctPasswordVerifies() = runTest {
