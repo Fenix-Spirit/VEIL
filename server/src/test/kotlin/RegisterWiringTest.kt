@@ -5,7 +5,6 @@ import com.spiritfenix.veil.protocol.restdtos.keys.KeyBundle
 import com.spiritfenix.veil.protocol.restdtos.keys.OneTimePrekey
 import com.spiritfenix.veil.protocol.restdtos.keys.SignedPrekey
 import com.spiritfenix.veil.server.auth.InMemoryUserRepository
-import com.spiritfenix.veil.server.module
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
@@ -43,7 +42,7 @@ class RegisterWiringTest {
 	@Test
 	fun newUserIsCreatedWithItsCanonicalName() = testApplication {
 		val users = InMemoryUserRepository()
-		application { module(users,testHasher) }
+		application { testModule(users) }
 		val client = jsonClient()
 
 		assertEquals(HttpStatusCode.Created, client.register("Alice").status)
@@ -52,7 +51,7 @@ class RegisterWiringTest {
 
 	@Test
 	fun takenUsernameIsAConflict() = testApplication {
-		application { module(InMemoryUserRepository(),testHasher) }
+		application { testModule() }
 		val client = jsonClient()
 
 		assertEquals(HttpStatusCode.Created, client.register("alice").status)
@@ -63,7 +62,7 @@ class RegisterWiringTest {
 
 	@Test
 	fun usernamesDifferingOnlyInCaseAreTheSame() = testApplication {
-		application { module(InMemoryUserRepository(),testHasher) }
+		application { testModule() }
 		val client = jsonClient()
 
 		assertEquals(HttpStatusCode.Created, client.register("Alice").status)
@@ -73,7 +72,7 @@ class RegisterWiringTest {
 	@Test
 	fun invalidUsernameIsABadRequestAndCreatesNothing() = testApplication {
 		val users = InMemoryUserRepository()
-		application { module(users,testHasher) }
+		application { testModule(users) }
 		val client = jsonClient()
 
 		for (bad in listOf("a@b", "ab", "ali ce", "alicé")) {
@@ -87,7 +86,7 @@ class RegisterWiringTest {
 	@Test
 	fun thePasswordIsStoredOnlyAsAVerifiableHash() = testApplication {
 		val users = InMemoryUserRepository()
-		application { module(users, testHasher) }
+		application { testModule(users) }
 		val client = jsonClient()
 
 		client.register("alice")
@@ -100,7 +99,7 @@ class RegisterWiringTest {
 
 	@Test
 	fun handleUsesTheCanonicalName() = testApplication {
-		application { module(InMemoryUserRepository(),testHasher) }
+		application { testModule() }
 		val client = jsonClient()
 		val auth = client.register("Alice").body<AuthResponse>()
 		assertEquals("alice@server", auth.handle)
@@ -109,7 +108,7 @@ class RegisterWiringTest {
 	@Test
 	fun invalidUsernameCostsNoHash() = testApplication {
 		val hasher = CountingHasher()
-		application { module(InMemoryUserRepository(), hasher) }
+		application { testModule(hasher = hasher) }
 		jsonClient().register("a@b")
 		assertEquals(0, hasher.hashes.get())
 	}
@@ -117,7 +116,7 @@ class RegisterWiringTest {
 	@Test
 	fun takenUsernameStillCostsAHash() = testApplication {
 		val hasher = CountingHasher()
-		application { module(InMemoryUserRepository(), hasher) }
+		application { testModule(hasher = hasher) }
 		val client = jsonClient()
 		client.register("alice")
 		client.register("alice")

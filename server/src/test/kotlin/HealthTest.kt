@@ -1,5 +1,3 @@
-import com.spiritfenix.veil.server.auth.InMemoryUserRepository
-import com.spiritfenix.veil.server.module
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
@@ -10,9 +8,7 @@ import kotlin.test.assertEquals
 class HealthTest {
 	@Test
 	fun healthEndpointReturnsOK() = testApplication {
-		application {
-			module(InMemoryUserRepository(),testHasher)
-		}
+		application { testModule() }
 
 		val response = client.get("/health")
 		assertEquals(HttpStatusCode.OK, response.status)
@@ -21,9 +17,7 @@ class HealthTest {
 
 	@Test
 	fun wrongRouteReturnsNotFound() = testApplication {
-		application {
-			module(InMemoryUserRepository(),testHasher)
-		}
+		application { testModule() }
 
 		val response = client.get("/wrong")
 		assertEquals(HttpStatusCode.NotFound, response.status)

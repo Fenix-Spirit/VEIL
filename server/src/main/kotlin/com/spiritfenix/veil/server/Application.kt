@@ -1,9 +1,8 @@
 package com.spiritfenix.veil.server
 
-import com.spiritfenix.veil.server.auth.InMemoryUserRepository
-import com.spiritfenix.veil.server.auth.PasswordHasher
-import com.spiritfenix.veil.server.auth.UserRepository
+import com.spiritfenix.veil.server.auth.*
 import com.spiritfenix.veil.server.auth.authRoutes
+import com.spiritfenix.veil.server.auth.newToken
 import com.spiritfenix.veil.server.auth.productionPasswordHasher
 import com.spiritfenix.veil.server.health.healthRoutes
 import com.spiritfenix.veil.server.plugins.*
@@ -11,7 +10,10 @@ import io.ktor.server.application.*
 import io.ktor.server.engine.*
 import io.ktor.server.netty.*
 import io.ktor.server.routing.*
+import kotlinx.coroutines.runBlocking
 import org.slf4j.LoggerFactory
+import java.time.Clock
+import java.time.Duration
 
 fun main() {
 	val rawPort = System.getenv("PORT")
@@ -24,19 +26,35 @@ fun main() {
 		Netty,
 		port = port
 	) {
+		val hasher = productionPasswordHasher()
+		val dummyHash = runBlocking { hasher.hash(newToken()) }
+		val config = AuthConfig(Duration.ofMinutes(30), Duration.ofDays(30))
 		module(
 			userRepositoryFor(System.getenv("STORE")),
-			productionPasswordHasher()
+			sessionRepositoryFor(System.getenv("STORE")),
+			hasher,
+			config,
+			Clock.systemUTC(),
+			dummyHash
 		)
 	}.start(wait = true)
 }
 
-fun Application.module(users: UserRepository,hasher: PasswordHasher) {
-	if (users is InMemoryUserRepository) {
-		LoggerFactory.getLogger("main").warn("Using InMemoryUserRepository")
+fun Application.module(
+	users: UserRepository,
+	sessions: SessionRepository,
+	hasher: PasswordHasher,
+	config: AuthConfig,
+	clock: Clock,
+	dummyHash: String
+) {
+	if (System.getenv("STORE") == "memory") {
+		LoggerFactory.getLogger("main").warn("Using memory implementations, data will be lost on restart")
 	}
 	configureSerialization()
 	configureErrorHandling()
+	val authenticator = Authenticator(users, hasher, dummyHash)
+	val issuer = SessionIssuer(sessions, config, clock)
 
 	routing {
 		healthRoutes()
