@@ -78,3 +78,8 @@ class Argon2PasswordHasher(
 		return out
 	}
 }
+
+/**
+ * these values come from OWASP minimum
+ */
+fun productionPasswordHasher(): PasswordHasher = Argon2PasswordHasher(19456,2,1)

@@ -18,10 +18,7 @@ import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
+import kotlin.test.*
 
 class RegisterWiringTest {
 	private val password = "PW-test-123"
@@ -46,7 +43,7 @@ class RegisterWiringTest {
 	@Test
 	fun newUserIsCreatedWithItsCanonicalName() = testApplication {
 		val users = InMemoryUserRepository()
-		application { module(users) }
+		application { module(users,testHasher) }
 		val client = jsonClient()
 
 		assertEquals(HttpStatusCode.Created, client.register("Alice").status)
@@ -55,7 +52,7 @@ class RegisterWiringTest {
 
 	@Test
 	fun takenUsernameIsAConflict() = testApplication {
-		application { module(InMemoryUserRepository()) }
+		application { module(InMemoryUserRepository(),testHasher) }
 		val client = jsonClient()
 
 		assertEquals(HttpStatusCode.Created, client.register("alice").status)
@@ -66,7 +63,7 @@ class RegisterWiringTest {
 
 	@Test
 	fun usernamesDifferingOnlyInCaseAreTheSame() = testApplication {
-		application { module(InMemoryUserRepository()) }
+		application { module(InMemoryUserRepository(),testHasher) }
 		val client = jsonClient()
 
 		assertEquals(HttpStatusCode.Created, client.register("Alice").status)
@@ -76,7 +73,7 @@ class RegisterWiringTest {
 	@Test
 	fun invalidUsernameIsABadRequestAndCreatesNothing() = testApplication {
 		val users = InMemoryUserRepository()
-		application { module(users) }
+		application { module(users,testHasher) }
 		val client = jsonClient()
 
 		for (bad in listOf("a@b", "ab", "ali ce", "alicé")) {
@@ -88,20 +85,22 @@ class RegisterWiringTest {
 	}
 
 	@Test
-	fun thePasswordIsNeverStored() = testApplication {
+	fun thePasswordIsStoredOnlyAsAVerifiableHash() = testApplication {
 		val users = InMemoryUserRepository()
-		application { module(users) }
+		application { module(users, testHasher) }
 		val client = jsonClient()
 
 		client.register("alice")
 		val stored = users.findUser("alice")
 		assertNotNull(stored)
 		assertFalse(password in stored.passwordHash)
+		assertTrue(testHasher.verify(password, stored.passwordHash))
+		assertFalse(testHasher.verify("another password", stored.passwordHash))
 	}
 
 	@Test
 	fun handleUsesTheCanonicalName() = testApplication {
-		application { module(InMemoryUserRepository()) }
+		application { module(InMemoryUserRepository(),testHasher) }
 		val client = jsonClient()
 		val auth = client.register("Alice").body<AuthResponse>()
 		assertEquals("alice@server", auth.handle)

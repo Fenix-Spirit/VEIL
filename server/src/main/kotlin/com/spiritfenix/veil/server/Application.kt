@@ -1,8 +1,10 @@
 package com.spiritfenix.veil.server
 
 import com.spiritfenix.veil.server.auth.InMemoryUserRepository
+import com.spiritfenix.veil.server.auth.PasswordHasher
 import com.spiritfenix.veil.server.auth.UserRepository
 import com.spiritfenix.veil.server.auth.authRoutes
+import com.spiritfenix.veil.server.auth.productionPasswordHasher
 import com.spiritfenix.veil.server.health.healthRoutes
 import com.spiritfenix.veil.server.plugins.*
 import io.ktor.server.application.*
@@ -22,11 +24,14 @@ fun main() {
 		Netty,
 		port = port
 	) {
-		module(userRepositoryFor(System.getenv("STORE")))
+		module(
+			userRepositoryFor(System.getenv("STORE")),
+			productionPasswordHasher()
+		)
 	}.start(wait = true)
 }
 
-fun Application.module(users: UserRepository) {
+fun Application.module(users: UserRepository,hasher: PasswordHasher) {
 	if (users is InMemoryUserRepository) {
 		LoggerFactory.getLogger("main").warn("Using InMemoryUserRepository")
 	}
@@ -35,6 +40,6 @@ fun Application.module(users: UserRepository) {
 
 	routing {
 		healthRoutes()
-		authRoutes(users)
+		authRoutes(users,hasher)
 	}
 }

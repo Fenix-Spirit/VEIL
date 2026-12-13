@@ -11,7 +11,7 @@ class HealthTest {
 	@Test
 	fun healthEndpointReturnsOK() = testApplication {
 		application {
-			module(InMemoryUserRepository())
+			module(InMemoryUserRepository(),testHasher)
 		}
 
 		val response = client.get("/health")
@@ -22,7 +22,7 @@ class HealthTest {
 	@Test
 	fun wrongRouteReturnsNotFound() = testApplication {
 		application {
-			module(InMemoryUserRepository())
+			module(InMemoryUserRepository(),testHasher)
 		}
 
 		val response = client.get("/wrong")

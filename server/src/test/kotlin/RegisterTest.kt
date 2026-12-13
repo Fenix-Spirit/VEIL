@@ -23,7 +23,7 @@ class RegisterTest {
 	@Test
 	fun registerEndpointWorks() = testApplication {
 		application {
-			module(InMemoryUserRepository())
+			module(InMemoryUserRepository(),testHasher)
 		}
 		client = createClient {
 			install(ContentNegotiation) { json(ProtocolJson) }
@@ -58,7 +58,7 @@ class RegisterTest {
 	@Test
 	fun nonJsonBodyFails() = testApplication {
 		application {
-			module(InMemoryUserRepository())
+			module(InMemoryUserRepository(),testHasher)
 		}
 		client = createClient {
 			install(ContentNegotiation) { json(ProtocolJson) }
@@ -75,7 +75,7 @@ class RegisterTest {
 	@Test
 	fun missingRequiredFieldRejected() = testApplication {
 		application {
-			module(InMemoryUserRepository())
+			module(InMemoryUserRepository(),testHasher)
 		}
 		client = createClient {
 			install(ContentNegotiation) { json(ProtocolJson) }
@@ -92,7 +92,7 @@ class RegisterTest {
 	@Test
 	fun noLeakTest() = testApplication {
 		application {
-			module(InMemoryUserRepository())
+			module(InMemoryUserRepository(),testHasher)
 		}
 		client = createClient {
 			install(ContentNegotiation) { json(ProtocolJson) }
