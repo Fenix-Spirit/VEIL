@@ -58,6 +58,6 @@ fun Application.module(
 
 	routing {
 		healthRoutes()
-		authRoutes(users,hasher)
+		authRoutes(users,hasher,authenticator,issuer)
 	}
 }
