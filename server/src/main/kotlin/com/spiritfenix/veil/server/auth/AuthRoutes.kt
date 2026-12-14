@@ -16,9 +16,11 @@ fun Route.authRoutes(users: UserRepository, hasher: PasswordHasher, authenticato
 		val username = normalizeUsername(registerUser.username)
 			?: return@post call.respond(HttpStatusCode.BadRequest)
 		val hashedPassword = hasher.hash(registerUser.password)
-		users.createUser(username, hashedPassword)
+		val user = users.createUser(username, hashedPassword)
 			?: return@post call.respond(HttpStatusCode.Conflict)
-		call.respond(HttpStatusCode.Created,AuthResponse("$username@server","d123","a12345","r12345",9999L))
+		val tokens = issuer.issue(user,Uuid.random())
+		call.respond(HttpStatusCode.Created,authResponse(user, tokens))
+	}
 	post("/v1/auth/login") {
 		val request = call.receive<LoginRequest>()
 		val rawDeviceId = request.deviceId

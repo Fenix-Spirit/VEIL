@@ -1,10 +1,11 @@
 import com.spiritfenix.veil.protocol.ProtocolJson
 import com.spiritfenix.veil.protocol.restdtos.auth.AuthResponse
+import com.spiritfenix.veil.protocol.restdtos.auth.LoginRequest
 import com.spiritfenix.veil.protocol.restdtos.auth.RegisterRequest
 import com.spiritfenix.veil.protocol.restdtos.keys.KeyBundle
 import com.spiritfenix.veil.protocol.restdtos.keys.OneTimePrekey
 import com.spiritfenix.veil.protocol.restdtos.keys.SignedPrekey
-import com.spiritfenix.veil.server.auth.InMemoryUserRepository
+import com.spiritfenix.veil.server.auth.*
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
@@ -18,6 +19,7 @@ import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import kotlin.test.*
+import kotlin.uuid.Uuid
 
 class RegisterWiringTest {
 	private val password = "PW-test-123"
@@ -121,5 +123,29 @@ class RegisterWiringTest {
 		client.register("alice")
 		client.register("alice")
 		assertEquals(2, hasher.hashes.get())
+	}
+	@Test
+	fun registrationReturnsRealTokensStoredAsHashes() = testApplication {
+		val sessions = InMemorySessionRepository()
+		application { testModule(sessions = sessions) }
+
+		val auth = jsonClient().register("Alice").body<AuthResponse>()
+
+		assertNotEquals("a12345", auth.accessToken)
+		assertNotNull(sessions.findByAccessHash(tokenHash(auth.accessToken)))
+		Uuid.parse(auth.deviceId)
+	}
+
+	@Test
+	fun aRegisteredUserCanLogInWithTheSamePassword() = testApplication {
+		application { testModule() }
+		val client = jsonClient()
+		client.register("alice")
+
+		val response = client.post("/v1/auth/login") {
+			contentType(ContentType.Application.Json)
+			setBody(LoginRequest(username = "alice", password = password))
+		}
+		assertEquals(HttpStatusCode.OK, response.status)
 	}
 }
