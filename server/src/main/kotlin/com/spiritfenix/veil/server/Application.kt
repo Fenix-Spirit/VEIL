@@ -53,11 +53,12 @@ fun Application.module(
 	}
 	configureSerialization()
 	configureErrorHandling()
+	configureAuthentication(sessions, clock)
 	val authenticator = Authenticator(users, hasher, dummyHash)
 	val issuer = SessionIssuer(sessions, config, clock)
 
 	routing {
 		healthRoutes()
-		authRoutes(users,hasher,authenticator,issuer)
+		authRoutes(users,hasher,authenticator,issuer,sessions,clock)
 	}
 }

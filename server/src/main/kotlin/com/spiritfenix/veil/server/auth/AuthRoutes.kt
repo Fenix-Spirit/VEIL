@@ -1,16 +1,26 @@
 package com.spiritfenix.veil.server.auth
 
-import com.spiritfenix.veil.protocol.restdtos.auth.AuthResponse
 import com.spiritfenix.veil.protocol.restdtos.auth.LoginRequest
 import com.spiritfenix.veil.protocol.restdtos.auth.RegisterRequest
 import io.ktor.http.HttpStatusCode
+import io.ktor.server.auth.authenticate
+import io.ktor.server.auth.principal
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.post
+import java.time.Clock
+import java.time.Instant
 import kotlin.uuid.Uuid
 
-fun Route.authRoutes(users: UserRepository, hasher: PasswordHasher, authenticator: Authenticator, issuer: SessionIssuer) {
+fun Route.authRoutes(
+	users: UserRepository,
+	hasher: PasswordHasher,
+	authenticator: Authenticator,
+	issuer: SessionIssuer,
+	sessions: SessionRepository,
+	clock: Clock
+) {
 	post("/v1/auth/register") {
 		val registerUser = call.receive<RegisterRequest>()
 		val username = normalizeUsername(registerUser.username)
@@ -35,5 +45,13 @@ fun Route.authRoutes(users: UserRepository, hasher: PasswordHasher, authenticato
 			HttpStatusCode.OK,
 			authResponse(user, tokens)
 		)
+	}
+	authenticate("session") {
+		post("/v1/auth/logout") {
+			val principal = call.principal<SessionPrincipal>()
+				?: return@post call.respond(HttpStatusCode.Unauthorized)
+			sessions.revoke(principal.sessionId, Instant.now(clock))
+			call.respond(HttpStatusCode.NoContent)
+		}
 	}
 }

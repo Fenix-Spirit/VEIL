@@ -12,6 +12,7 @@ dependencies {
 	implementation(libs.ktor.server.status.pages)
 	implementation(libs.logback)
 	implementation(libs.bouncy.castle.jvm)
+	implementation(libs.ktor.server.auth)
 
 	testImplementation(kotlin("test"))
 	testImplementation(libs.ktor.server.test.host)

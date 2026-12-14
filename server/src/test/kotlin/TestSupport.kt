@@ -4,6 +4,9 @@ import io.ktor.server.application.Application
 import kotlinx.coroutines.runBlocking
 import java.time.Clock
 import java.time.Duration
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
 
 val testHasher = Argon2PasswordHasher(memoryKiB = 64, iterations = 1, parallelism = 1)
 val testConfig = AuthConfig(accessTtl = Duration.ofMinutes(15), refreshTtl = Duration.ofDays(30))
@@ -33,3 +36,10 @@ fun Application.testModule(
 	config: AuthConfig = testConfig,
 	clock: Clock = Clock.systemUTC(),
 ) = module(users, sessions, hasher, config, clock, testDummyHash)
+
+class MutableClock(private var now: Instant) : Clock() {
+	override fun getZone(): ZoneId = ZoneOffset.UTC
+	override fun withZone(zone: ZoneId): Clock = this
+	override fun instant(): Instant = now
+	fun advance(duration: Duration) { now = now.plus(duration) }
+}
