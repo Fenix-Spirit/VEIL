@@ -1,3 +1,5 @@
+package auth
+
 import com.spiritfenix.veil.server.auth.newToken
 import com.spiritfenix.veil.server.auth.tokenHash
 import kotlin.test.Test

@@ -1,3 +1,5 @@
+package auth
+
 import com.spiritfenix.veil.server.auth.Argon2PasswordHasher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

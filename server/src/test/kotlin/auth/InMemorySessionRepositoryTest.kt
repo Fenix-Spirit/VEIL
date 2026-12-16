@@ -1,3 +1,5 @@
+package auth
+
 import com.spiritfenix.veil.server.auth.InMemorySessionRepository
 import com.spiritfenix.veil.server.auth.Session
 import kotlinx.coroutines.CompletableDeferred

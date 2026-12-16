@@ -1,3 +1,5 @@
+package auth
+
 import com.spiritfenix.veil.server.auth.InMemoryUserRepository
 import com.spiritfenix.veil.server.userRepositoryFor
 import kotlin.test.Test

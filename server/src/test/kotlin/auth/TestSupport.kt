@@ -1,3 +1,5 @@
+package auth
+
 import com.spiritfenix.veil.server.auth.*
 import com.spiritfenix.veil.server.module
 import io.ktor.server.application.Application
@@ -7,15 +9,17 @@ import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
 
 val testHasher = Argon2PasswordHasher(memoryKiB = 64, iterations = 1, parallelism = 1)
 val testConfig = AuthConfig(accessTtl = Duration.ofMinutes(15), refreshTtl = Duration.ofDays(30))
 val testDummyHash: String = runBlocking { testHasher.hash("dummy-password") }
 
 class CountingHasher(private val delegate: PasswordHasher = testHasher) : PasswordHasher {
-	val hashes = java.util.concurrent.atomic.AtomicInteger()
-	val verifies = java.util.concurrent.atomic.AtomicInteger()
-	val storedValues = java.util.concurrent.CopyOnWriteArrayList<String>()
+	val hashes = AtomicInteger()
+	val verifies = AtomicInteger()
+	val storedValues = CopyOnWriteArrayList<String>()
 
 	override suspend fun hash(password: String): String {
 		hashes.incrementAndGet()

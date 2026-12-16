@@ -1,3 +1,5 @@
+package auth
+
 import com.spiritfenix.veil.server.auth.User
 import kotlin.test.Test
 import kotlin.test.assertFalse

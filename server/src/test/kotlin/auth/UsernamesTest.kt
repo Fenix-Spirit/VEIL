@@ -1,3 +1,5 @@
+package auth
+
 import com.spiritfenix.veil.server.auth.normalizeUsername
 import kotlin.test.Test
 import kotlin.test.assertEquals

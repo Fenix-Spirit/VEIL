@@ -1,3 +1,5 @@
+package auth
+
 import com.spiritfenix.veil.server.auth.AuthConfig
 import com.spiritfenix.veil.server.auth.InMemorySessionRepository
 import com.spiritfenix.veil.server.auth.SessionIssuer

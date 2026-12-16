@@ -1,3 +1,5 @@
+package auth
+
 import com.spiritfenix.veil.server.auth.Authenticator
 import com.spiritfenix.veil.server.auth.InMemoryUserRepository
 import com.spiritfenix.veil.server.auth.User

@@ -1,3 +1,5 @@
+package auth
+
 import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.classic.spi.ThrowableProxyUtil
 import ch.qos.logback.core.read.ListAppender
@@ -7,8 +9,6 @@ import com.spiritfenix.veil.protocol.restdtos.auth.RegisterRequest
 import com.spiritfenix.veil.protocol.restdtos.keys.KeyBundle
 import com.spiritfenix.veil.protocol.restdtos.keys.OneTimePrekey
 import com.spiritfenix.veil.protocol.restdtos.keys.SignedPrekey
-import com.spiritfenix.veil.server.auth.InMemoryUserRepository
-import com.spiritfenix.veil.server.module
 import io.ktor.client.call.body
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
@@ -16,6 +16,7 @@ import io.ktor.client.request.*
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.*
 import io.ktor.server.testing.testApplication
+import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import kotlin.test.*
 
@@ -90,7 +91,7 @@ class RegisterTest {
 			install(ContentNegotiation) { json(ProtocolJson) }
 		}
 
-		val logger = LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME) as ch.qos.logback.classic.Logger
+		val logger = LoggerFactory.getLogger(Logger.ROOT_LOGGER_NAME) as ch.qos.logback.classic.Logger
 		val listAppender = ListAppender<ILoggingEvent>()
 		listAppender.start()
 		logger.addAppender(listAppender)

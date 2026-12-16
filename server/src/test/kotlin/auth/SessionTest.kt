@@ -1,3 +1,5 @@
+package auth
+
 import com.spiritfenix.veil.server.auth.Session
 import java.time.Instant
 import kotlin.test.Test
