@@ -1,6 +1,6 @@
 package com.spiritfenix.veil.server.keys
 
-import com.spiritfenix.veil.protocol.restdtos.keys.KeyBundle
+import com.spiritfenix.veil.protocol.restdtos.keys.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.uuid.Uuid
@@ -24,6 +24,16 @@ class InMemoryKeyDirectory: KeyDirectory {
 			val oneTimePrekey = bundle.oneTimePrekeys.firstOrNull()
 			keyBundles[userId] = bundle.copy(oneTimePrekeys = bundle.oneTimePrekeys.drop(1))
 			bundle.copy(oneTimePrekeys = listOfNotNull(oneTimePrekey))
+		}
+	}
+
+	override suspend fun addOneTimePrekeys(userId: Uuid, prekeys: List<OneTimePrekey>): Boolean {
+		return mutex.withLock {
+			val bundle = keyBundles[userId] ?: return@withLock false
+			val updatedOneTimePrekeys = bundle.oneTimePrekeys + prekeys
+			if (!isAcceptablePrekeys(updatedOneTimePrekeys)) return@withLock false
+			keyBundles[userId] = bundle.copy(oneTimePrekeys = updatedOneTimePrekeys)
+			true
 		}
 	}
 }
