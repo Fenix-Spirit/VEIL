@@ -14,6 +14,7 @@ import io.ktor.client.call.body
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
@@ -42,6 +43,11 @@ class RegisterWiringTest {
 		post("/v1/auth/register") {
 			contentType(ContentType.Application.Json)
 			setBody(request(username))
+		}
+	private suspend fun HttpClient.registerRaw(body: RegisterRequest): HttpResponse =
+		post("/v1/auth/register") {
+			contentType(ContentType.Application.Json)
+			setBody(body)
 		}
 
 	@Test
@@ -151,6 +157,7 @@ class RegisterWiringTest {
 		}
 		assertEquals(HttpStatusCode.OK, response.status)
 	}
+
 	@Test
 	fun registrationPublishesTheKeyBundle() = testApplication {
 		val users = InMemoryUserRepository()
@@ -186,5 +193,38 @@ class RegisterWiringTest {
 		assertEquals("", response.bodyAsText())
 		assertNull(users.findUser("alice"))
 		assertEquals(0, hasher.hashes.get())
+	}
+
+	@Test
+	fun registrationWithoutAgeConfirmationIsRefusedBeforeAnyWork() = testApplication {
+		val users = InMemoryUserRepository()
+		val hasher = CountingHasher()
+		application { testModule(users = users, hasher = hasher) }
+
+		val response = jsonClient().registerRaw(request("alice").copy(ageConfirmed = false))
+
+		assertEquals(HttpStatusCode.BadRequest, response.status)
+		assertEquals("", response.bodyAsText())
+		assertNull(users.findUser("alice"))
+		assertEquals(0, hasher.hashes.get())
+	}
+
+	@Test
+	fun ageRefusalIsIndistinguishableFromOtherValidationFailures() = testApplication {
+		application { testModule() }
+		val client = jsonClient()
+		val good = request("alice")
+
+		val refusals = listOf(
+			client.registerRaw(good.copy(ageConfirmed = false)),
+			client.registerRaw(good.copy(username = "a@b")),
+			client.registerRaw(good.copy(keyBundle = good.keyBundle.copy(identitySigningKey = "not valid!"))),
+		)
+		val shapes = refusals.map { response ->
+			val headers = response.headers.entries().filter { it.key != "Date" }.associate { it.key to it.value }
+			Triple(response.status, response.bodyAsText(), headers)
+		}
+		assertEquals(HttpStatusCode.BadRequest, shapes.first().first)
+		assertEquals(1, shapes.toSet().size, "the refusals must be indistinguishable")
 	}
 }

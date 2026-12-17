@@ -30,6 +30,8 @@ fun Route.authRoutes(
 			?: return@post call.respond(HttpStatusCode.BadRequest)
 		if (!isAcceptableBundle(registerUser.keyBundle))
 			return@post call.respond(HttpStatusCode.BadRequest)
+		if (!registerUser.ageConfirmed)
+			return@post call.respond(HttpStatusCode.BadRequest)
 		val hashedPassword = hasher.hash(registerUser.password)
 		val user = users.createUser(username, hashedPassword)
 			?: return@post call.respond(HttpStatusCode.Conflict)
