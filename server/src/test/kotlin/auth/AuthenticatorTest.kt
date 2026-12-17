@@ -1,9 +1,11 @@
 package auth
 
+import CountingHasher
 import com.spiritfenix.veil.server.auth.Authenticator
 import com.spiritfenix.veil.server.auth.InMemoryUserRepository
 import com.spiritfenix.veil.server.auth.User
 import kotlinx.coroutines.test.runTest
+import testHasher
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

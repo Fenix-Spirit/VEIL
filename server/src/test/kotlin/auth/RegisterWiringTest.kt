@@ -1,5 +1,6 @@
 package auth
 
+import CountingHasher
 import com.spiritfenix.veil.protocol.ProtocolJson
 import com.spiritfenix.veil.protocol.restdtos.auth.AuthResponse
 import com.spiritfenix.veil.protocol.restdtos.auth.LoginRequest
@@ -22,6 +23,8 @@ import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
+import testHasher
+import testModule
 import kotlin.test.*
 import kotlin.uuid.Uuid
 

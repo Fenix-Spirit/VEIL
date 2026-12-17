@@ -1,5 +1,6 @@
 package auth
 
+import MutableClock
 import com.spiritfenix.veil.protocol.ProtocolJson
 import com.spiritfenix.veil.protocol.restdtos.auth.AuthResponse
 import com.spiritfenix.veil.protocol.restdtos.auth.LoginRequest
@@ -19,6 +20,8 @@ import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import kotlinx.coroutines.runBlocking
+import testHasher
+import testModule
 import java.time.Duration
 import java.time.Instant
 import kotlin.test.Test

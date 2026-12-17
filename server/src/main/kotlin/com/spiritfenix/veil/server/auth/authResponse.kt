@@ -5,7 +5,7 @@ import kotlin.uuid.Uuid
 
 fun authResponse(user: User, tokens: IssuedTokens): AuthResponse {
 	return AuthResponse(
-		"${user.username}@server",
+		"${user.username}@$SERVER_NAME",
 		tokens.deviceId.toString(),
 		tokens.accessToken,
 		tokens.refreshToken,

@@ -2,6 +2,7 @@ package auth
 
 import com.spiritfenix.veil.server.auth.Argon2PasswordHasher
 import kotlinx.coroutines.test.runTest
+import testHasher
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

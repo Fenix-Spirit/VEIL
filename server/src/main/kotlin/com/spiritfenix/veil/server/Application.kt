@@ -6,6 +6,7 @@ import com.spiritfenix.veil.server.auth.newToken
 import com.spiritfenix.veil.server.auth.productionPasswordHasher
 import com.spiritfenix.veil.server.health.healthRoutes
 import com.spiritfenix.veil.server.keys.KeyDirectory
+import com.spiritfenix.veil.server.keys.keysRoutes
 import com.spiritfenix.veil.server.plugins.*
 import io.ktor.server.application.*
 import io.ktor.server.engine.*
@@ -66,5 +67,6 @@ fun Application.module(
 	routing {
 		healthRoutes()
 		authRoutes(users,hasher,authenticator,issuer,sessions,clock,keys)
+		keysRoutes(keys,users)
 	}
 }

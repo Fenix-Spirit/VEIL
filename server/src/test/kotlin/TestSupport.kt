@@ -1,5 +1,3 @@
-package auth
-
 import com.spiritfenix.veil.server.auth.*
 import com.spiritfenix.veil.server.keys.InMemoryKeyDirectory
 import com.spiritfenix.veil.server.keys.KeyDirectory
