@@ -1,6 +1,7 @@
 package com.spiritfenix.veil.server
 
 import com.spiritfenix.veil.server.auth.*
+import com.spiritfenix.veil.server.keys.*
 
 fun userRepositoryFor(store: String?): UserRepository {
 	return when (store) {
@@ -12,6 +13,13 @@ fun userRepositoryFor(store: String?): UserRepository {
 fun sessionRepositoryFor(store: String?): SessionRepository {
 	return when (store) {
 		"memory" -> InMemorySessionRepository()
+		else -> throw IllegalArgumentException("STORE must be 'memory'(got '$store')")
+	}
+}
+
+fun keyDirectoryFor(store: String?): KeyDirectory {
+	return when (store) {
+		"memory" -> InMemoryKeyDirectory()
 		else -> throw IllegalArgumentException("STORE must be 'memory'(got '$store')")
 	}
 }

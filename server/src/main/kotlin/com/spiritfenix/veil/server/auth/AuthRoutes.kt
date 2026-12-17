@@ -2,6 +2,8 @@ package com.spiritfenix.veil.server.auth
 
 import com.spiritfenix.veil.protocol.restdtos.auth.LoginRequest
 import com.spiritfenix.veil.protocol.restdtos.auth.RegisterRequest
+import com.spiritfenix.veil.server.keys.KeyDirectory
+import com.spiritfenix.veil.server.keys.isAcceptableBundle
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.auth.authenticate
 import io.ktor.server.auth.principal
@@ -19,15 +21,19 @@ fun Route.authRoutes(
 	authenticator: Authenticator,
 	issuer: SessionIssuer,
 	sessions: SessionRepository,
-	clock: Clock
+	clock: Clock,
+	keys: KeyDirectory
 ) {
 	post("/v1/auth/register") {
 		val registerUser = call.receive<RegisterRequest>()
 		val username = normalizeUsername(registerUser.username)
 			?: return@post call.respond(HttpStatusCode.BadRequest)
+		if (!isAcceptableBundle(registerUser.keyBundle))
+			return@post call.respond(HttpStatusCode.BadRequest)
 		val hashedPassword = hasher.hash(registerUser.password)
 		val user = users.createUser(username, hashedPassword)
 			?: return@post call.respond(HttpStatusCode.Conflict)
+		keys.publish(user.uuid, registerUser.keyBundle)
 		val tokens = issuer.issue(user,Uuid.random())
 		call.respond(HttpStatusCode.Created,authResponse(user, tokens))
 	}

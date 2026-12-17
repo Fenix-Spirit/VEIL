@@ -1,6 +1,8 @@
 package auth
 
 import com.spiritfenix.veil.server.auth.*
+import com.spiritfenix.veil.server.keys.InMemoryKeyDirectory
+import com.spiritfenix.veil.server.keys.KeyDirectory
 import com.spiritfenix.veil.server.module
 import io.ktor.server.application.Application
 import kotlinx.coroutines.runBlocking
@@ -36,10 +38,11 @@ class CountingHasher(private val delegate: PasswordHasher = testHasher) : Passwo
 fun Application.testModule(
 	users: UserRepository = InMemoryUserRepository(),
 	sessions: SessionRepository = InMemorySessionRepository(),
+	keys: KeyDirectory = InMemoryKeyDirectory(),
 	hasher: PasswordHasher = testHasher,
 	config: AuthConfig = testConfig,
 	clock: Clock = Clock.systemUTC(),
-) = module(users, sessions, hasher, config, clock, testDummyHash)
+) = module(users, sessions, keys, hasher, config, clock, testDummyHash)
 
 class MutableClock(private var now: Instant) : Clock() {
 	override fun getZone(): ZoneId = ZoneOffset.UTC

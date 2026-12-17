@@ -5,6 +5,7 @@ import com.spiritfenix.veil.server.auth.authRoutes
 import com.spiritfenix.veil.server.auth.newToken
 import com.spiritfenix.veil.server.auth.productionPasswordHasher
 import com.spiritfenix.veil.server.health.healthRoutes
+import com.spiritfenix.veil.server.keys.KeyDirectory
 import com.spiritfenix.veil.server.plugins.*
 import io.ktor.server.application.*
 import io.ktor.server.engine.*
@@ -29,13 +30,16 @@ fun main() {
 		val hasher = productionPasswordHasher()
 		val dummyHash = runBlocking { hasher.hash(newToken()) }
 		val config = AuthConfig(Duration.ofMinutes(30), Duration.ofDays(30))
+		val store = System.getenv("STORE")
 		module(
-			userRepositoryFor(System.getenv("STORE")),
-			sessionRepositoryFor(System.getenv("STORE")),
+			userRepositoryFor(store),
+			sessionRepositoryFor(store),
+			keyDirectoryFor(store),
 			hasher,
 			config,
 			Clock.systemUTC(),
 			dummyHash
+
 		)
 	}.start(wait = true)
 }
@@ -43,10 +47,12 @@ fun main() {
 fun Application.module(
 	users: UserRepository,
 	sessions: SessionRepository,
+	keys: KeyDirectory,
 	hasher: PasswordHasher,
 	config: AuthConfig,
 	clock: Clock,
 	dummyHash: String
+
 ) {
 	if (System.getenv("STORE") == "memory") {
 		LoggerFactory.getLogger("main").warn("Using memory implementations, data will be lost on restart")
@@ -59,6 +65,6 @@ fun Application.module(
 
 	routing {
 		healthRoutes()
-		authRoutes(users,hasher,authenticator,issuer,sessions,clock)
+		authRoutes(users,hasher,authenticator,issuer,sessions,clock,keys)
 	}
 }

@@ -8,6 +8,7 @@ import com.spiritfenix.veil.protocol.restdtos.keys.KeyBundle
 import com.spiritfenix.veil.protocol.restdtos.keys.OneTimePrekey
 import com.spiritfenix.veil.protocol.restdtos.keys.SignedPrekey
 import com.spiritfenix.veil.server.auth.*
+import com.spiritfenix.veil.server.keys.InMemoryKeyDirectory
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
@@ -149,5 +150,41 @@ class RegisterWiringTest {
 			setBody(LoginRequest(username = "alice", password = password))
 		}
 		assertEquals(HttpStatusCode.OK, response.status)
+	}
+	@Test
+	fun registrationPublishesTheKeyBundle() = testApplication {
+		val users = InMemoryUserRepository()
+		val keys = InMemoryKeyDirectory()
+		application { testModule(users = users, keys = keys) }
+
+		jsonClient().register("Alice")
+
+		val user = assertNotNull(users.findUser("alice"))
+		val fetched = assertNotNull(keys.fetch(user.uuid))
+		val sent = request("alice").keyBundle
+		assertEquals(sent.identitySigningKey, fetched.identitySigningKey)
+		assertEquals(sent.identityAgreementKey, fetched.identityAgreementKey)
+		assertEquals(sent.signedPrekey, fetched.signedPrekey)
+		assertEquals(sent.suite, fetched.suite)
+		assertEquals(sent.oneTimePrekeys, fetched.oneTimePrekeys)
+	}
+
+	@Test
+	fun anUnacceptableBundleIsABadRequestAndCreatesNothingAndCostsNoHash() = testApplication {
+		val users = InMemoryUserRepository()
+		val hasher = CountingHasher()
+		application { testModule(users = users, hasher = hasher) }
+
+		val good = request("alice")
+		val bad = good.copy(keyBundle = good.keyBundle.copy(identitySigningKey = "not a valid key!"))
+		val response = jsonClient().post("/v1/auth/register") {
+			contentType(ContentType.Application.Json)
+			setBody(bad)
+		}
+
+		assertEquals(HttpStatusCode.BadRequest, response.status)
+		assertEquals("", response.bodyAsText())
+		assertNull(users.findUser("alice"))
+		assertEquals(0, hasher.hashes.get())
 	}
 }
