@@ -12,13 +12,13 @@ class RestDtosTest {
 	}
 
 	private val signedPrekey = SignedPrekey(
-		id = "id1",
-		publicKey = 99876,
+		id = 1,
+		publicKey = "99876",
 		signature = "xdfcgvhb",
 	)
 	private val oneTimePrekey = OneTimePrekey(
-		id = "id2",
-		publicKey = 543345,
+		id = 2,
+		publicKey = "543345",
 	)
 	private val keybundle = KeyBundle(
 		identitySigningKey = "idk",
@@ -76,7 +76,7 @@ class RestDtosTest {
 	@Test
 	fun keyBundleTest() {
 		val json = ProtocolJson.encodeToString(keybundle)
-		assertEquals("""{"identitySigningKey":"idk","identityAgreementKey":"idak","identityAgreementSignature":"idas","signedPrekey":{"id":"id1","publicKey":99876,"signature":"xdfcgvhb"},"oneTimePrekeys":[{"id":"id2","publicKey":543345},{"id":"id2","publicKey":543345}],"suite":1}""",json)
+		assertEquals("""{"identitySigningKey":"idk","identityAgreementKey":"idak","identityAgreementSignature":"idas","signedPrekey":{"id":1,"publicKey":"99876","signature":"xdfcgvhb"},"oneTimePrekeys":[{"id":2,"publicKey":"543345"},{"id":2,"publicKey":"543345"}],"suite":1}""",json)
 	}
 
 	@Test
@@ -95,7 +95,7 @@ class RestDtosTest {
 	fun optionalFieldsTests(){
 		val json1 = ProtocolJson.encodeToString(fetchedKeyBundle.copy(oneTimePrekey = null))
 		assertRoundTrip(fetchedKeyBundle.copy(oneTimePrekey = null))
-		assertEquals("""{"handle":"user@server","identitySigningKey":"idk","identityAgreementKey":"idak","identityAgreementSignature":"idas","signedPrekey":{"id":"id1","publicKey":99876,"signature":"xdfcgvhb"},"suite":1}""",json1)
+		assertEquals("""{"handle":"user@server","identitySigningKey":"idk","identityAgreementKey":"idak","identityAgreementSignature":"idas","signedPrekey":{"id":1,"publicKey":"99876","signature":"xdfcgvhb"},"suite":1}""",json1)
 
 		val json2 = ProtocolJson.encodeToString(login.copy(deviceId = null))
 		assertRoundTrip(login.copy(deviceId = null))
