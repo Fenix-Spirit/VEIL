@@ -2,6 +2,7 @@ package com.spiritfenix.veil.server.keys
 
 import com.spiritfenix.veil.protocol.restdtos.keys.FetchedKeyBundle
 import com.spiritfenix.veil.protocol.restdtos.keys.OneTimePrekey
+import com.spiritfenix.veil.protocol.restdtos.keys.PrekeyCountResponse
 import com.spiritfenix.veil.protocol.restdtos.keys.ReplenishPrekeysRequest
 import com.spiritfenix.veil.server.auth.SERVER_NAME
 import com.spiritfenix.veil.server.auth.SessionPrincipal
@@ -43,9 +44,9 @@ fun Route.keysRoutes(keys: KeyDirectory,users: UserRepository) {
 				?: return@put call.respond(HttpStatusCode.Unauthorized)
 			if (!isAcceptablePrekeys(request.oneTimePrekeys))
 				return@put call.respond(HttpStatusCode.BadRequest)
-			if (!keys.addOneTimePrekeys(principal.userId, request.oneTimePrekeys))
-				return@put call.respond(HttpStatusCode.Conflict)
-			call.respond(HttpStatusCode.NoContent)
+			val count = keys.addOneTimePrekeys(principal.userId, request.oneTimePrekeys)
+				?: return@put call.respond(HttpStatusCode.Conflict)
+			call.respond(HttpStatusCode.OK, PrekeyCountResponse(count))
 		}
 	}
 }

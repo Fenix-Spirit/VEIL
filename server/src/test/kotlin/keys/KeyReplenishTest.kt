@@ -6,6 +6,7 @@ import com.spiritfenix.veil.protocol.restdtos.auth.RegisterRequest
 import com.spiritfenix.veil.protocol.restdtos.keys.FetchedKeyBundle
 import com.spiritfenix.veil.protocol.restdtos.keys.KeyBundle
 import com.spiritfenix.veil.protocol.restdtos.keys.OneTimePrekey
+import com.spiritfenix.veil.protocol.restdtos.keys.PrekeyCountResponse
 import com.spiritfenix.veil.protocol.restdtos.keys.ReplenishPrekeysRequest
 import com.spiritfenix.veil.protocol.restdtos.keys.SignedPrekey
 import io.ktor.client.HttpClient
@@ -80,8 +81,8 @@ class KeyReplenishTest {
 		val bob = client.register("bob", 1)
 
 		val response = client.upload(alice.accessToken, prekeys(10..12))
-		assertEquals(HttpStatusCode.NoContent, response.status)
-		assertEquals("", response.bodyAsText())
+		assertEquals(HttpStatusCode.OK, response.status)
+		assertEquals(PrekeyCountResponse(4), response.body<PrekeyCountResponse>())
 
 		assertEquals((prekeys(1..1) + prekeys(10..12)).toSet(), client.drain("alice@server", bob.accessToken).toSet())
 	}
@@ -119,7 +120,7 @@ class KeyReplenishTest {
 		val alice = client.register("alice", 90)
 
 		assertEquals(HttpStatusCode.Conflict, client.upload(alice.accessToken, prekeys(1000..1010)).status)
-		assertEquals(HttpStatusCode.NoContent, client.upload(alice.accessToken, prekeys(1000..1009)).status)
+		assertEquals(HttpStatusCode.OK, client.upload(alice.accessToken, prekeys(1000..1009)).status)
 	}
 
 	@Test
@@ -154,5 +155,19 @@ class KeyReplenishTest {
 
 		assertEquals(prekeys(1..2).toSet(), client.drain("alice@server", bob.accessToken).toSet())
 		assertNull(client.get("/v1/keys/alice@server") { bearerAuth(bob.accessToken) }.body<FetchedKeyBundle>().oneTimePrekey)
+	}
+
+	@Test
+	fun theCountReflectsPrekeysAlreadyHandedOut() = testApplication {
+		application { testModule() }
+		val client = jsonClient()
+		val alice = client.register("alice", 3)
+		val bob = client.register("bob", 1)
+
+		client.get("/v1/keys/alice@server") { bearerAuth(bob.accessToken) }
+		client.get("/v1/keys/alice@server") { bearerAuth(bob.accessToken) }
+
+		val response = client.upload(alice.accessToken, prekeys(10..11))
+		assertEquals(PrekeyCountResponse(3), response.body<PrekeyCountResponse>())
 	}
 }

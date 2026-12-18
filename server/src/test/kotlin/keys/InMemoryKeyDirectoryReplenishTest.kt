@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
 
@@ -41,14 +42,14 @@ class InMemoryKeyDirectoryReplenishTest {
 		val user = Uuid.random()
 		directory.publish(user, bundle(2))
 
-		assertTrue(directory.addOneTimePrekeys(user, prekeys(10..12)))
+		assertEquals(5, directory.addOneTimePrekeys(user, prekeys(10..12)))
 
 		assertEquals((prekeys(1..2) + prekeys(10..12)).toSet(), directory.drain(user).toSet())
 	}
 
 	@Test
 	fun anUnknownUserCannotReceivePrekeys() = runTest {
-		assertFalse(InMemoryKeyDirectory().addOneTimePrekeys(Uuid.random(), prekeys(1..3)))
+		assertNull(InMemoryKeyDirectory().addOneTimePrekeys(Uuid.random(), prekeys(1..3)))
 	}
 
 	@Test
@@ -57,7 +58,7 @@ class InMemoryKeyDirectoryReplenishTest {
 		val user = Uuid.random()
 		directory.publish(user, bundle(3))
 
-		assertFalse(directory.addOneTimePrekeys(user, prekeys(3..5)))
+		assertNull(directory.addOneTimePrekeys(user, prekeys(3..5)))
 
 		assertEquals(prekeys(1..3).toSet(), directory.drain(user).toSet())
 	}
@@ -68,11 +69,11 @@ class InMemoryKeyDirectoryReplenishTest {
 		val user = Uuid.random()
 		directory.publish(user, bundle(90))
 
-		assertFalse(directory.addOneTimePrekeys(user, prekeys(1000..1010)))
+		assertNull(directory.addOneTimePrekeys(user, prekeys(1000..1010)))
 		assertEquals(90, directory.drain(user).size)
 
 		directory.publish(user, bundle(90))
-		assertTrue(directory.addOneTimePrekeys(user, prekeys(1000..1009)))
+		assertEquals(100,directory.addOneTimePrekeys(user, prekeys(1000..1009)))
 		assertEquals(100, directory.drain(user).size)
 	}
 

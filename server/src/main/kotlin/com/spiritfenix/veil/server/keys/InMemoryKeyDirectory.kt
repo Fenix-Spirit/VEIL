@@ -27,13 +27,13 @@ class InMemoryKeyDirectory: KeyDirectory {
 		}
 	}
 
-	override suspend fun addOneTimePrekeys(userId: Uuid, prekeys: List<OneTimePrekey>): Boolean {
+	override suspend fun addOneTimePrekeys(userId: Uuid, prekeys: List<OneTimePrekey>): Int? {
 		return mutex.withLock {
-			val bundle = keyBundles[userId] ?: return@withLock false
+			val bundle = keyBundles[userId] ?: return@withLock null
 			val updatedOneTimePrekeys = bundle.oneTimePrekeys + prekeys
-			if (!isAcceptablePrekeys(updatedOneTimePrekeys)) return@withLock false
+			if (!isAcceptablePrekeys(updatedOneTimePrekeys)) return@withLock null
 			keyBundles[userId] = bundle.copy(oneTimePrekeys = updatedOneTimePrekeys)
-			true
+			updatedOneTimePrekeys.size
 		}
 	}
 }

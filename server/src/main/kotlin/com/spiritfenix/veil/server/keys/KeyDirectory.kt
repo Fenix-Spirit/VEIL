@@ -19,9 +19,9 @@ interface KeyDirectory {
 	suspend fun fetch(userId: Uuid): KeyBundle?
 
 	/**
-	 * returns false if user does not exist, if prekeys are not acceptable or if the new number of prekeys exceeds the maximum allowed
+	 * returns null if user does not exist, if prekeys are not acceptable or if the new number of prekeys exceeds the maximum allowed
 	 *
-	 * nothing is added when it returns false
+	 * nothing is added when it returns null
 	 */
-	suspend fun addOneTimePrekeys(userId: Uuid, prekeys: List<OneTimePrekey>): Boolean
+	suspend fun addOneTimePrekeys(userId: Uuid, prekeys: List<OneTimePrekey>): Int?
 }
