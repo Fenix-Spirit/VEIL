@@ -8,6 +8,7 @@ import com.spiritfenix.veil.server.health.healthRoutes
 import com.spiritfenix.veil.server.keys.KeyDirectory
 import com.spiritfenix.veil.server.keys.keysRoutes
 import com.spiritfenix.veil.server.plugins.*
+import com.spiritfenix.veil.server.relay.ConnectionRegistry
 import com.spiritfenix.veil.server.relay.relayRoutes
 import io.ktor.server.application.*
 import io.ktor.server.engine.*
@@ -35,6 +36,9 @@ fun main() {
 		val dummyHash = runBlocking { hasher.hash(newToken()) }
 		val config = AuthConfig(Duration.ofMinutes(30), Duration.ofDays(30))
 		val store = System.getenv("STORE")
+		if (store == "memory") {
+			LoggerFactory.getLogger("main").warn("Using memory implementations, data will be lost on restart")
+		}
 		module(
 			userRepositoryFor(store),
 			sessionRepositoryFor(store),
@@ -42,8 +46,8 @@ fun main() {
 			hasher,
 			config,
 			Clock.systemUTC(),
-			dummyHash
-
+			dummyHash,
+			registry = ConnectionRegistry()
 		)
 	}.start(wait = true)
 }
@@ -57,10 +61,8 @@ fun Application.module(
 	clock: Clock,
 	dummyHash: String,
 	authTimeout: KotlinDuration = 10.seconds,
+	registry: ConnectionRegistry
 ) {
-	if (System.getenv("STORE") == "memory") {
-		LoggerFactory.getLogger("main").warn("Using memory implementations, data will be lost on restart")
-	}
 	configureSerialization()
 	configureErrorHandling()
 	configureAuthentication(sessions, clock)
@@ -72,6 +74,6 @@ fun Application.module(
 		healthRoutes()
 		authRoutes(users,hasher,authenticator,issuer,sessions,clock,keys)
 		keysRoutes(keys,users)
-		relayRoutes(sessions, clock, authTimeout)
+		relayRoutes(sessions, clock, registry, authTimeout)
 	}
 }

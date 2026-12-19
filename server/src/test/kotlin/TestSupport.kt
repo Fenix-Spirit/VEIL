@@ -2,6 +2,7 @@ import com.spiritfenix.veil.server.auth.*
 import com.spiritfenix.veil.server.keys.InMemoryKeyDirectory
 import com.spiritfenix.veil.server.keys.KeyDirectory
 import com.spiritfenix.veil.server.module
+import com.spiritfenix.veil.server.relay.ConnectionRegistry
 import io.ktor.server.application.Application
 import kotlinx.coroutines.runBlocking
 import java.time.Clock
@@ -39,11 +40,22 @@ fun Application.testModule(
 	users: UserRepository = InMemoryUserRepository(),
 	sessions: SessionRepository = InMemorySessionRepository(),
 	keys: KeyDirectory = InMemoryKeyDirectory(),
+	registry: ConnectionRegistry = ConnectionRegistry(),
 	hasher: PasswordHasher = testHasher,
 	config: AuthConfig = testConfig,
 	clock: Clock = Clock.systemUTC(),
 	authTimeout: KotlinDuration = 10.seconds,
-) = module(users, sessions, keys, hasher, config, clock, testDummyHash, authTimeout)
+) = module(
+	users = users,
+	sessions = sessions,
+	keys = keys,
+	registry = registry,
+	hasher = hasher,
+	config = config,
+	clock = clock,
+	dummyHash = testDummyHash,
+	authTimeout = authTimeout,
+)
 
 class MutableClock(private var now: Instant) : Clock() {
 	override fun getZone(): ZoneId = ZoneOffset.UTC

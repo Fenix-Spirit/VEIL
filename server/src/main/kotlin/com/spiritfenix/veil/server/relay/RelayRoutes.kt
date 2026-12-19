@@ -12,13 +12,16 @@ import kotlinx.serialization.SerializationException
 import java.time.Clock
 import kotlin.time.Duration
 
+fun encodeFrame(frame: ServerFrame): String {
+	return ProtocolJson.encodeToString(
+		ServerFrame.serializer(),
+		frame
+	)
+}
 private suspend fun DefaultWebSocketServerSession.sendFrame(frame: ServerFrame) {
 	send(
 		Frame.Text(
-			ProtocolJson.encodeToString(
-				ServerFrame.serializer(),
-				frame
-			)
+			encodeFrame(frame)
 		)
 	)
 }
@@ -52,7 +55,7 @@ private suspend fun DefaultWebSocketServerSession.readFrame(frame: Frame): Clien
 	return cFrame
 }
 
-fun Route.relayRoutes(sessions: SessionRepository, clock: Clock, authTimeout: Duration) {
+fun Route.relayRoutes(sessions: SessionRepository, clock: Clock, registry: ConnectionRegistry, authTimeout: Duration) {
 	webSocket("/ws") {
 		val first = withTimeoutOrNull(authTimeout) { incoming.receiveCatching().getOrNull() } ?: return@webSocket
 		val decoded = readFrame(first) ?: return@webSocket
@@ -65,9 +68,19 @@ fun Route.relayRoutes(sessions: SessionRepository, clock: Clock, authTimeout: Du
 			return@webSocket
 		}
 		sendFrame(AuthOk(id = auth.id))
+		val connection = WebSocketConnection(
+			session = this,
+			sessionId = principal.sessionId,
+			deviceId = principal.deviceId
+		)
+		registry.register(principal.userId, connection)?.close()
 
-		for (frame in incoming) {
-			val clientFrame = readFrame(frame) ?: return@webSocket
+		try {
+			for (frame in incoming) {
+				val clientFrame = readFrame(frame) ?: return@webSocket
+			}
+		} finally {
+			registry.unregister(principal.userId, connection)
 		}
 	}
 }
