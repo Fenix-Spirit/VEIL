@@ -13,9 +13,11 @@ dependencies {
 	implementation(libs.logback)
 	implementation(libs.bouncy.castle.jvm)
 	implementation(libs.ktor.server.auth)
+	implementation(libs.ktor.server.websockets)
 
 	testImplementation(kotlin("test"))
 	testImplementation(libs.ktor.server.test.host)
 	testImplementation(libs.ktor.client.content.negotiation)
 	testImplementation(libs.kotlinx.coroutines.test)
+	testImplementation(libs.ktor.client.websockets)
 }

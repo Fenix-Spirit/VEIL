@@ -8,6 +8,7 @@ import com.spiritfenix.veil.server.health.healthRoutes
 import com.spiritfenix.veil.server.keys.KeyDirectory
 import com.spiritfenix.veil.server.keys.keysRoutes
 import com.spiritfenix.veil.server.plugins.*
+import com.spiritfenix.veil.server.relay.relayRoutes
 import io.ktor.server.application.*
 import io.ktor.server.engine.*
 import io.ktor.server.netty.*
@@ -16,6 +17,8 @@ import kotlinx.coroutines.runBlocking
 import org.slf4j.LoggerFactory
 import java.time.Clock
 import java.time.Duration
+import kotlin.time.Duration as KotlinDuration
+import kotlin.time.Duration.Companion.seconds
 
 fun main() {
 	val rawPort = System.getenv("PORT")
@@ -52,8 +55,8 @@ fun Application.module(
 	hasher: PasswordHasher,
 	config: AuthConfig,
 	clock: Clock,
-	dummyHash: String
-
+	dummyHash: String,
+	authTimeout: KotlinDuration = 10.seconds,
 ) {
 	if (System.getenv("STORE") == "memory") {
 		LoggerFactory.getLogger("main").warn("Using memory implementations, data will be lost on restart")
@@ -61,6 +64,7 @@ fun Application.module(
 	configureSerialization()
 	configureErrorHandling()
 	configureAuthentication(sessions, clock)
+	configureWebSockets()
 	val authenticator = Authenticator(users, hasher, dummyHash)
 	val issuer = SessionIssuer(sessions, config, clock)
 
@@ -68,5 +72,6 @@ fun Application.module(
 		healthRoutes()
 		authRoutes(users,hasher,authenticator,issuer,sessions,clock,keys)
 		keysRoutes(keys,users)
+		relayRoutes(sessions, clock, authTimeout)
 	}
 }

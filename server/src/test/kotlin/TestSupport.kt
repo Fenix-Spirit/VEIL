@@ -11,6 +11,8 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Duration as KotlinDuration
 
 val testHasher = Argon2PasswordHasher(memoryKiB = 64, iterations = 1, parallelism = 1)
 val testConfig = AuthConfig(accessTtl = Duration.ofMinutes(15), refreshTtl = Duration.ofDays(30))
@@ -40,7 +42,8 @@ fun Application.testModule(
 	hasher: PasswordHasher = testHasher,
 	config: AuthConfig = testConfig,
 	clock: Clock = Clock.systemUTC(),
-) = module(users, sessions, keys, hasher, config, clock, testDummyHash)
+	authTimeout: KotlinDuration = 10.seconds,
+) = module(users, sessions, keys, hasher, config, clock, testDummyHash, authTimeout)
 
 class MutableClock(private var now: Instant) : Clock() {
 	override fun getZone(): ZoneId = ZoneOffset.UTC
