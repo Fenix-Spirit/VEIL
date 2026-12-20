@@ -10,15 +10,23 @@ import com.spiritfenix.veil.server.keys.keysRoutes
 import com.spiritfenix.veil.server.plugins.*
 import com.spiritfenix.veil.server.relay.ConnectionRegistry
 import com.spiritfenix.veil.server.relay.MessageQueue
+import com.spiritfenix.veil.server.relay.QUEUE_RETENTION
+import com.spiritfenix.veil.server.relay.purgeExpiredMessages
 import com.spiritfenix.veil.server.relay.relayRoutes
 import io.ktor.server.application.*
 import io.ktor.server.engine.*
 import io.ktor.server.netty.*
 import io.ktor.server.routing.*
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.slf4j.LoggerFactory
 import java.time.Clock
 import java.time.Duration
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration as KotlinDuration
 import kotlin.time.Duration.Companion.seconds
 
@@ -78,5 +86,20 @@ fun Application.module(
 		authRoutes(users,hasher,authenticator,issuer,sessions,clock,keys)
 		keysRoutes(keys,users)
 		relayRoutes(sessions, clock, registry, users, queue, authTimeout)
+	}
+	launch {
+		val logger = environment.log
+		while (isActive) {
+			try {
+				val purged = purgeExpiredMessages(queue, registry, clock.instant(), QUEUE_RETENTION)
+				if (purged >0) logger.info("Purging {} expired messages", purged)
+			} catch (e: Exception) {
+				if (e is CancellationException) {
+					ensureActive()
+				}
+				logger.error("Failed to purge expired messages: {}", e::class.simpleName)
+			}
+			delay(1.hours)
+		}
 	}
 }
