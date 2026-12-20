@@ -82,6 +82,26 @@ fun Route.relayRoutes(sessions: SessionRepository, clock: Clock, registry: Conne
 		try {
 			val user = users.findById(principal.userId) ?: return@webSocket
 			val handle = handleFromUsername(user.username)
+			val userCache = mutableMapOf<Uuid, String?>()
+			for (message in queue.pending(principal.userId)) {
+				val fromUsername = userCache.getOrPut(message.senderId) {
+					users.findById(message.senderId)?.username
+				}
+				if (fromUsername == null){
+					queue.acknowledge(principal.userId, message.id)
+					continue
+				}
+				sendFrame(
+					MessageDeliver(
+						id = message.id.toString(),
+						from = handleFromUsername(fromUsername),
+						timestampMillis = message.receivedAt.toEpochMilli(),
+						payload = message.payload,
+						ephemeral = false
+					)
+				)
+			}
+
 			for (frame in incoming) {
 				val clientFrame = readFrame(frame) ?: return@webSocket
 				when (clientFrame) {

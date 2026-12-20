@@ -193,6 +193,7 @@ class RelayAckTest {
 		}
 		client.webSocket("/ws") {
 			authenticate(bob.accessToken)
+			assertEquals(id, (nextFrame() as MessageDeliver).id, "the waiting message is delivered on connect")
 			sendFrame(Ack(id = id))
 			sendFrame(Ack(id = id))
 			barrier(to = "nobody@server")
