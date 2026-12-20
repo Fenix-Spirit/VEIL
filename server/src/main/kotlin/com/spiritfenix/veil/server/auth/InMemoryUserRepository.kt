@@ -25,4 +25,8 @@ class InMemoryUserRepository : UserRepository {
 	override suspend fun findUser(username: String): User? = mutex.withLock {
 		users[username]
 	}
+
+	override suspend fun findById(id: Uuid): User? = mutex.withLock {
+		users.values.find { it.uuid == id }
+	}
 }
