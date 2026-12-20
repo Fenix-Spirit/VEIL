@@ -3,6 +3,8 @@ import com.spiritfenix.veil.server.keys.InMemoryKeyDirectory
 import com.spiritfenix.veil.server.keys.KeyDirectory
 import com.spiritfenix.veil.server.module
 import com.spiritfenix.veil.server.relay.ConnectionRegistry
+import com.spiritfenix.veil.server.relay.InMemoryMessageQueue
+import com.spiritfenix.veil.server.relay.MessageQueue
 import io.ktor.server.application.Application
 import kotlinx.coroutines.runBlocking
 import java.time.Clock
@@ -41,6 +43,7 @@ fun Application.testModule(
 	sessions: SessionRepository = InMemorySessionRepository(),
 	keys: KeyDirectory = InMemoryKeyDirectory(),
 	registry: ConnectionRegistry = ConnectionRegistry(),
+	queue: MessageQueue = InMemoryMessageQueue(),
 	hasher: PasswordHasher = testHasher,
 	config: AuthConfig = testConfig,
 	clock: Clock = Clock.systemUTC(),
@@ -50,6 +53,7 @@ fun Application.testModule(
 	sessions = sessions,
 	keys = keys,
 	registry = registry,
+	queue = queue,
 	hasher = hasher,
 	config = config,
 	clock = clock,

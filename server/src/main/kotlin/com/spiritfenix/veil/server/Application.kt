@@ -9,6 +9,7 @@ import com.spiritfenix.veil.server.keys.KeyDirectory
 import com.spiritfenix.veil.server.keys.keysRoutes
 import com.spiritfenix.veil.server.plugins.*
 import com.spiritfenix.veil.server.relay.ConnectionRegistry
+import com.spiritfenix.veil.server.relay.MessageQueue
 import com.spiritfenix.veil.server.relay.relayRoutes
 import io.ktor.server.application.*
 import io.ktor.server.engine.*
@@ -47,7 +48,8 @@ fun main() {
 			config,
 			Clock.systemUTC(),
 			dummyHash,
-			registry = ConnectionRegistry()
+			ConnectionRegistry(),
+			messageQueueFor(store)
 		)
 	}.start(wait = true)
 }
@@ -60,8 +62,9 @@ fun Application.module(
 	config: AuthConfig,
 	clock: Clock,
 	dummyHash: String,
-	authTimeout: KotlinDuration = 10.seconds,
-	registry: ConnectionRegistry
+	registry: ConnectionRegistry,
+	queue: MessageQueue,
+	authTimeout: KotlinDuration = 10.seconds
 ) {
 	configureSerialization()
 	configureErrorHandling()
@@ -74,6 +77,6 @@ fun Application.module(
 		healthRoutes()
 		authRoutes(users,hasher,authenticator,issuer,sessions,clock,keys)
 		keysRoutes(keys,users)
-		relayRoutes(sessions, clock, registry, authTimeout)
+		relayRoutes(sessions, clock, registry, users, queue, authTimeout)
 	}
 }

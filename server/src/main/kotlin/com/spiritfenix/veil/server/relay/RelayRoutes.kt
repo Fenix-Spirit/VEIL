@@ -2,7 +2,10 @@ package com.spiritfenix.veil.server.relay
 
 import com.spiritfenix.veil.protocol.*
 import com.spiritfenix.veil.server.auth.SessionRepository
+import com.spiritfenix.veil.server.auth.UserRepository
+import com.spiritfenix.veil.server.auth.handleFromUsername
 import com.spiritfenix.veil.server.auth.principalForToken
+import com.spiritfenix.veil.server.auth.usernameFromHandle
 import io.ktor.server.routing.Route
 import io.ktor.server.websocket.DefaultWebSocketServerSession
 import io.ktor.server.websocket.webSocket
@@ -11,6 +14,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.SerializationException
 import java.time.Clock
 import kotlin.time.Duration
+import kotlin.uuid.Uuid
 
 fun encodeFrame(frame: ServerFrame): String {
 	return ProtocolJson.encodeToString(
@@ -55,7 +59,7 @@ private suspend fun DefaultWebSocketServerSession.readFrame(frame: Frame): Clien
 	return cFrame
 }
 
-fun Route.relayRoutes(sessions: SessionRepository, clock: Clock, registry: ConnectionRegistry, authTimeout: Duration) {
+fun Route.relayRoutes(sessions: SessionRepository, clock: Clock, registry: ConnectionRegistry, users: UserRepository, queue: MessageQueue, authTimeout: Duration) {
 	webSocket("/ws") {
 		val first = withTimeoutOrNull(authTimeout) { incoming.receiveCatching().getOrNull() } ?: return@webSocket
 		val decoded = readFrame(first) ?: return@webSocket
@@ -76,8 +80,58 @@ fun Route.relayRoutes(sessions: SessionRepository, clock: Clock, registry: Conne
 		registry.register(principal.userId, connection)?.close()
 
 		try {
+			val user = users.findById(principal.userId) ?: return@webSocket
+			val handle = handleFromUsername(user.username)
 			for (frame in incoming) {
 				val clientFrame = readFrame(frame) ?: return@webSocket
+				when (clientFrame) {
+					is SendMessage -> {
+						val id = Uuid.parseOrNull(clientFrame.id) ?: run {
+							reject(clientFrame.id, ErrorCode.MALFORMED_FRAME)
+							return@webSocket
+						}
+						val recipient = users.findUser(usernameFromHandle(clientFrame.to) ?: run {
+							sendFrame(MessageAccepted(clientFrame.id))
+							continue
+						}) ?: run {
+							sendFrame(MessageAccepted(clientFrame.id))
+							continue
+						}
+						val time = clock.instant()
+						val message = MessageDeliver(
+							id = clientFrame.id,
+							from = handle,
+							timestampMillis = time.toEpochMilli(),
+							payload = clientFrame.payload,
+							ephemeral = clientFrame.ephemeral
+						)
+						if (clientFrame.ephemeral) {
+							sendFrame(MessageAccepted(clientFrame.id))
+							registry.find(recipient.uuid)?.send(message)
+							continue
+						}
+						val queueRes = queue.enqueue(QueuedMessage(
+							id = id,
+							senderId = principal.userId,
+							recipientId = recipient.uuid,
+							payload = clientFrame.payload,
+							receivedAt = time
+						))
+						when (queueRes) {
+							EnqueueResult.STORED -> {
+								sendFrame(MessageAccepted(clientFrame.id))
+								registry.find(recipient.uuid)?.send(message)
+							}
+							EnqueueResult.DUPLICATE -> sendFrame(MessageAccepted(clientFrame.id))
+							EnqueueResult.FULL -> sendFrame(ErrorFrame(clientFrame.id, ErrorCode.TOO_MANY_REQUESTS, retryable = true))
+						}
+					}
+					is Ack -> {}
+					else -> {
+						reject(clientFrame.id, ErrorCode.MALFORMED_FRAME)
+						return@webSocket
+					}
+				}
 			}
 		} finally {
 			registry.unregister(principal.userId, connection)

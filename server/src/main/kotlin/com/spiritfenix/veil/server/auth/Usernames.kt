@@ -22,3 +22,7 @@ fun usernameFromHandle(handle: String): String? {
 	if (!server.equals(SERVER_NAME, ignoreCase = true)) return null
 	return normalizeUsername(username)
 }
+
+fun handleFromUsername(username: String): String {
+	return "$username@$SERVER_NAME"
+}
