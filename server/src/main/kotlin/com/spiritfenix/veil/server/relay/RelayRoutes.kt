@@ -126,7 +126,13 @@ fun Route.relayRoutes(sessions: SessionRepository, clock: Clock, registry: Conne
 							EnqueueResult.FULL -> sendFrame(ErrorFrame(clientFrame.id, ErrorCode.TOO_MANY_REQUESTS, retryable = true))
 						}
 					}
-					is Ack -> {}
+					is Ack -> {
+						val id = Uuid.parseOrNull(clientFrame.id) ?: run {
+							reject(clientFrame.id, ErrorCode.MALFORMED_FRAME)
+							return@webSocket
+						}
+						queue.acknowledge(principal.userId, id)
+					}
 					else -> {
 						reject(clientFrame.id, ErrorCode.MALFORMED_FRAME)
 						return@webSocket
