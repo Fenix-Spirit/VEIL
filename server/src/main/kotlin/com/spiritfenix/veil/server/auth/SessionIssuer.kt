@@ -25,4 +25,25 @@ class SessionIssuer(
 		sessions.create(session)
 		return IssuedTokens(accessToken, refreshToken, config.accessTtl.seconds, deviceId)
 	}
+
+	suspend fun rotate(old: Session): IssuedTokens? {
+		val accessToken = newToken()
+		val refreshToken = newToken()
+		val time = Instant.now(clock)
+		val session = Session(
+			id = Uuid.random(),
+			userId = old.userId,
+			deviceId = old.deviceId,
+			accessTokenHash = tokenHash(accessToken),
+			refreshTokenHash = tokenHash(refreshToken),
+			accessExpiresAt = time + config.accessTtl,
+			refreshExpiresAt = time + config.refreshTtl,
+			createdAt = time,
+			familyId = old.familyId,
+		)
+		if (sessions.rotate(old.id, session, time)) {
+			return IssuedTokens(accessToken, refreshToken, config.accessTtl.seconds, old.deviceId)
+		}
+		return null
+	}
 }
