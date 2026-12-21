@@ -1,6 +1,7 @@
 package com.spiritfenix.veil.server.auth
 
 import com.spiritfenix.veil.protocol.restdtos.auth.LoginRequest
+import com.spiritfenix.veil.protocol.restdtos.auth.RefreshRequest
 import com.spiritfenix.veil.protocol.restdtos.auth.RegisterRequest
 import com.spiritfenix.veil.server.keys.KeyDirectory
 import com.spiritfenix.veil.server.keys.isAcceptableBundle
@@ -49,6 +50,25 @@ fun Route.authRoutes(
 		}
 		val user = authenticator.authenticate(request.username, request.password) ?: return@post call.respond(HttpStatusCode.Unauthorized)
 		val tokens = issuer.issue(user, device)
+		call.respond(
+			HttpStatusCode.OK,
+			authResponse(user, tokens)
+		)
+	}
+	post("/v1/auth/refresh") {
+		val request = call.receive<RefreshRequest>()
+		val tokenHash = tokenHash(request.refreshToken)
+		val session = sessions.findByRefreshHash(tokenHash)
+			?: return@post call.respond(HttpStatusCode.Unauthorized)
+		val now = clock.instant()
+		if (session.rotatedAt != null) {
+			sessions.revokeFamily(session.familyId, now)
+			return@post call.respond(HttpStatusCode.Unauthorized)
+		}
+		if (!session.isRefreshValid(now))
+			return@post call.respond(HttpStatusCode.Unauthorized)
+		val user = users.findById(session.userId) ?: return@post call.respond(HttpStatusCode.Unauthorized)
+		val tokens = issuer.rotate(session) ?: return@post call.respond(HttpStatusCode.Unauthorized)
 		call.respond(
 			HttpStatusCode.OK,
 			authResponse(user, tokens)
