@@ -29,4 +29,24 @@ class InMemorySessionRepository: SessionRepository {
 		}
 		else false
 	}
+
+	override suspend fun rotate(oldSessionId: Uuid, next: Session, now: Instant): Boolean = mutex.withLock {
+		val session = sessions[oldSessionId]
+		if (session != null && session.revokedAt == null && session.rotatedAt == null) {
+			sessions[oldSessionId] = session.copy(rotatedAt = now)
+			sessions[next.id] = next
+			true
+		}
+		else false
+	}
+
+	override suspend fun findByRefreshHash(hash: String): Session? = mutex.withLock {
+		sessions.values.find { it.refreshTokenHash == hash }
+	}
+
+	override suspend fun revokeFamily(familyId: Uuid, now: Instant): Int = mutex.withLock{
+		val activeSessions = sessions.values.filter { it.familyId == familyId && it.revokedAt == null }
+		activeSessions.forEach { session -> sessions[session.id] = session.copy(revokedAt = now) }
+		activeSessions.size
+	}
 }
