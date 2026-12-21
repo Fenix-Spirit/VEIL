@@ -12,19 +12,21 @@ data class Session(
 	val accessExpiresAt: Instant,
 	val refreshExpiresAt: Instant,
 	val createdAt: Instant,
+	val familyId: Uuid = id,
 	val revokedAt: Instant? = null,
+	val rotatedAt: Instant? = null
 ){
 	override fun toString(): String {
-		return "Session(id=$id, accessExpiresAt=$accessExpiresAt, refreshExpiresAt=$refreshExpiresAt, createdAt=$createdAt, revokedAt=$revokedAt)"
+		return "Session(id=$id, accessExpiresAt=$accessExpiresAt, refreshExpiresAt=$refreshExpiresAt, createdAt=$createdAt, revokedAt=$revokedAt, rotatedAt=$rotatedAt)"
 	}
 
 	fun isAccessValid(now: Instant): Boolean {
-		if (revokedAt != null) return false
+		if (revokedAt != null || rotatedAt != null) return false
 		return now.isBefore(accessExpiresAt)
 	}
 
 	fun isRefreshValid(now: Instant): Boolean {
-		if (revokedAt != null) return false
+		if (revokedAt != null || rotatedAt != null) return false
 		return now.isBefore(refreshExpiresAt)
 	}
 }
