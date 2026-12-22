@@ -23,7 +23,7 @@ fun Route.authRoutes(
 	issuer: SessionIssuer,
 	sessions: SessionRepository,
 	clock: Clock,
-	keys: KeyDirectory
+	accounts: AccountRegistration,
 ) {
 	post("/v1/auth/register") {
 		val registerUser = call.receive<RegisterRequest>()
@@ -34,9 +34,8 @@ fun Route.authRoutes(
 		if (!registerUser.ageConfirmed)
 			return@post call.respond(HttpStatusCode.BadRequest)
 		val hashedPassword = hasher.hash(registerUser.password)
-		val user = users.createUser(username, hashedPassword)
+		val user = accounts.register(username, hashedPassword, registerUser.keyBundle)
 			?: return@post call.respond(HttpStatusCode.Conflict)
-		keys.publish(user.uuid, registerUser.keyBundle)
 		val tokens = issuer.issue(user,Uuid.random())
 		call.respond(HttpStatusCode.Created,authResponse(user, tokens))
 	}

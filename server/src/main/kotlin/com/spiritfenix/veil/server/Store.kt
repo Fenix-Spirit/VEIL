@@ -13,6 +13,7 @@ class Stores(
 	val sessions: SessionRepository,
 	val keys: KeyDirectory,
 	val queue: MessageQueue,
+	val accounts: AccountRegistration,
 	private val onClose: () -> Unit = {},
 ) : AutoCloseable {
 	override fun close() {
@@ -21,12 +22,17 @@ class Stores(
 }
 fun storesFor(store: String?, env: (String) -> String? = System::getenv): Stores {
 	return when (store) {
-		"memory" -> Stores(
-			InMemoryUserRepository(),
-			InMemorySessionRepository(),
-			InMemoryKeyDirectory(),
-			InMemoryMessageQueue(),
-		)
+		"memory" -> {
+			val users = InMemoryUserRepository()
+			val keys = InMemoryKeyDirectory()
+			Stores(
+				users,
+				InMemorySessionRepository(),
+				keys,
+				InMemoryMessageQueue(),
+				InMemoryAccountRegistration(users, keys),
+			)
+		}
 		"postgres" -> {
 			val db = PostgresDatabase(
 				DatabaseConfig(
@@ -39,7 +45,8 @@ fun storesFor(store: String?, env: (String) -> String? = System::getenv): Stores
 				PostgresUserRepository(db.database),
 				PostgresSessionRepository(db.database),
 				PostgresKeyDirectory(db.database),
-				PostgresMessageQueue(db.database)
+				PostgresMessageQueue(db.database),
+				PostgresAccountRegistration(db.database)
 			) { db.close() }
 		}
 		else -> throw IllegalArgumentException("STORE must be 'memory' or 'postgres' (got '$store')")

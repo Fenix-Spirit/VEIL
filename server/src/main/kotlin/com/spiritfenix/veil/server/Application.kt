@@ -50,15 +50,16 @@ fun main() {
 		}
 		val stores = storesFor(store)
 		module(
-			stores.users,
-			stores.sessions,
-			stores.keys,
-			hasher,
-			config,
-			Clock.systemUTC(),
-			dummyHash,
-			ConnectionRegistry(),
-			stores.queue
+			users = stores.users,
+			sessions = stores.sessions,
+			keys = stores.keys,
+			hasher = hasher,
+			config = config,
+			clock = Clock.systemUTC(),
+			dummyHash = dummyHash,
+			registry = ConnectionRegistry(),
+			queue = stores.queue,
+			accounts = stores.accounts
 		)
 		monitor.subscribe(ApplicationStopped) { stores.close() }
 	}.start(wait = true)
@@ -74,6 +75,7 @@ fun Application.module(
 	dummyHash: String,
 	registry: ConnectionRegistry,
 	queue: MessageQueue,
+	accounts: AccountRegistration,
 	authTimeout: KotlinDuration = 10.seconds
 ) {
 	configureSerialization()
@@ -85,7 +87,7 @@ fun Application.module(
 
 	routing {
 		healthRoutes()
-		authRoutes(users,hasher,authenticator,issuer,sessions,clock,keys)
+		authRoutes(users,hasher,authenticator,issuer,sessions,clock,accounts)
 		keysRoutes(keys,users)
 		relayRoutes(sessions, clock, registry, users, queue, authTimeout)
 	}
