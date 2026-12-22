@@ -1,3 +1,5 @@
+import org.flywaydb.core.Flyway
+import org.jetbrains.exposed.v1.jdbc.Database
 import org.testcontainers.postgresql.PostgreSQLContainer
 import java.sql.Connection
 import java.sql.DriverManager
@@ -14,12 +16,14 @@ object TestPostgres {
 	}
 }
 
-/** Connection details for one fresh, empty database. Nothing is migrated yet. */
+/** Connection details for one test database. */
 data class TestDatabase(val url: String, val user: String, val password: String) {
 	fun connect(): Connection = DriverManager.getConnection(url, user, password)
+	fun exposed(): Database = Database.connect(url = url, user = user, password = password)
 	override fun toString() = "TestDatabase(url=$url)"
 }
 
+/** A new, empty database. Nothing is migrated yet. */
 fun freshDatabase(): TestDatabase {
 	val pg = TestPostgres.container
 	val name = "veil_test_" + Uuid.random().toHexString()
@@ -28,4 +32,9 @@ fun freshDatabase(): TestDatabase {
 	}
 	val url = "jdbc:postgresql://${pg.host}:${pg.getMappedPort(5432)}/$name"
 	return TestDatabase(url, pg.username, pg.password)
+}
+
+/** A new database with every migration applied: what a repository test needs. */
+fun migratedDatabase(): TestDatabase = freshDatabase().also { db ->
+	Flyway.configure().dataSource(db.url, db.user, db.password).load().migrate()
 }

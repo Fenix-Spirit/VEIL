@@ -17,6 +17,8 @@ dependencies {
 	implementation(libs.flyway.core)
 	implementation(libs.flyway.postgres)
 	implementation(libs.postgres)
+	implementation(libs.exposed.core)
+	implementation(libs.exposed.jdbc)
 
 	testImplementation(kotlin("test"))
 	testImplementation(libs.ktor.server.test.host)

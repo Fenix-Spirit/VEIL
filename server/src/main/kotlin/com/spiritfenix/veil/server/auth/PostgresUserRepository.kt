@@ -1,0 +1,51 @@
+package com.spiritfenix.veil.server.auth
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.jetbrains.exposed.v1.core.ResultRow
+import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.Database
+import org.jetbrains.exposed.v1.jdbc.insertIgnore
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import kotlin.uuid.Uuid
+
+object Users : Table("users") {
+    val id = uuid("id")
+    val username = text("username")
+    val passwordHash = text("password_hash")
+	override val primaryKey = PrimaryKey(id)
+}
+
+fun ResultRow.toUser(): User = User(this[Users.id], this[Users.username], this[Users.passwordHash])
+
+class PostgresUserRepository(private val database: Database) : UserRepository {
+	override suspend fun createUser(username: String, passwordHash: String): User? = withContext(Dispatchers.IO) {
+		transaction(database) {
+			val id = Uuid.random()
+			val insertedCount = Users.insertIgnore {
+				it[this.id] = id
+				it[this.username] = username
+				it[this.passwordHash] = passwordHash
+			}.insertedCount
+			if (insertedCount == 1) {
+				User(id, username, passwordHash)
+			} else {
+				null
+			}
+		}
+	}
+
+	override suspend fun findUser(username: String): User? = withContext(Dispatchers.IO) {
+		transaction(database) {
+			Users.selectAll().where { Users.username eq username }.firstOrNull()?.toUser()
+		}
+	}
+
+	override suspend fun findById(id: Uuid): User? = withContext(Dispatchers.IO) {
+		transaction(database) {
+			Users.selectAll().where { Users.id eq id }.firstOrNull()?.toUser()
+		}
+	}
+}
