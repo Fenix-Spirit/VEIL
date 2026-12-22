@@ -51,6 +51,7 @@ flyway-core = { module = "org.flywaydb:flyway-core", version.ref = "flyway"}
 flyway-postgres = { module = "org.flywaydb:flyway-database-postgresql", version.ref = "flyway"}
 exposed-core = { module = "org.jetbrains.exposed:exposed-core", version.ref = "exposed"}
 exposed-jdbc = { module = "org.jetbrains.exposed:exposed-jdbc", version.ref = "exposed"}
+exposed-java-time = { module = "org.jetbrains.exposed:exposed-java-time", version.ref = "exposed"}
 hikari-cp = { module = "com.zaxxer:HikariCP", version.ref = "hikariCP"}
 
 [plugins]

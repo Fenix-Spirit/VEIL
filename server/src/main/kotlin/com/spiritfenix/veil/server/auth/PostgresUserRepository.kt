@@ -11,16 +11,15 @@ import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import kotlin.uuid.Uuid
 
-object Users : Table("users") {
-    val id = uuid("id")
-    val username = text("username")
-    val passwordHash = text("password_hash")
-	override val primaryKey = PrimaryKey(id)
-}
-
-fun ResultRow.toUser(): User = User(this[Users.id], this[Users.username], this[Users.passwordHash])
-
 class PostgresUserRepository(private val database: Database) : UserRepository {
+	private object Users : Table("users") {
+		val id = uuid("id")
+		val username = text("username")
+		val passwordHash = text("password_hash")
+		override val primaryKey = PrimaryKey(id)
+	}
+	private fun ResultRow.toUser(): User = User(this[Users.id], this[Users.username], this[Users.passwordHash])
+
 	override suspend fun createUser(username: String, passwordHash: String): User? = withContext(Dispatchers.IO) {
 		transaction(database) {
 			val id = Uuid.random()
