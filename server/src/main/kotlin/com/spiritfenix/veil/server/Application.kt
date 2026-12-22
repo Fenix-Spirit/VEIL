@@ -48,17 +48,19 @@ fun main() {
 		if (store == "memory") {
 			LoggerFactory.getLogger("main").warn("Using memory implementations, data will be lost on restart")
 		}
+		val stores = storesFor(store)
 		module(
-			userRepositoryFor(store),
-			sessionRepositoryFor(store),
-			keyDirectoryFor(store),
+			stores.users,
+			stores.sessions,
+			stores.keys,
 			hasher,
 			config,
 			Clock.systemUTC(),
 			dummyHash,
 			ConnectionRegistry(),
-			messageQueueFor(store)
+			stores.queue
 		)
+		monitor.subscribe(ApplicationStopped) { stores.close() }
 	}.start(wait = true)
 }
 
