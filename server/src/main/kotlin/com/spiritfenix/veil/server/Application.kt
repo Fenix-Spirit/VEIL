@@ -18,11 +18,13 @@ import io.ktor.server.engine.*
 import io.ktor.server.netty.*
 import io.ktor.server.routing.*
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import java.time.Clock
 import java.time.Duration
@@ -64,6 +66,17 @@ fun main() {
 		monitor.subscribe(ApplicationStopped) { stores.close() }
 	}.start(wait = true)
 }
+private suspend fun runCleanup(logger: Logger, name: String, cleanup: suspend () -> Int) {
+	try {
+		val count = cleanup()
+		if (count > 0) logger.info("Deleted {} {}", count, name)
+	} catch (e: Exception) {
+		if (e is CancellationException) {
+			currentCoroutineContext().ensureActive()
+		}
+		logger.error("Failed to purge {}: {}", name, e::class.simpleName)
+	}
+}
 
 fun Application.module(
 	users: UserRepository,
@@ -94,14 +107,11 @@ fun Application.module(
 	launch {
 		val logger = environment.log
 		while (isActive) {
-			try {
-				val purged = purgeExpiredMessages(queue, registry, clock.instant(), QUEUE_RETENTION)
-				if (purged >0) logger.info("Purging {} expired messages", purged)
-			} catch (e: Exception) {
-				if (e is CancellationException) {
-					ensureActive()
-				}
-				logger.error("Failed to purge expired messages: {}", e::class.simpleName)
+			runCleanup(logger, "expired messages") {
+				purgeExpiredMessages(queue, registry, clock.instant(), QUEUE_RETENTION)
+			}
+			runCleanup(logger, "expired sessions") {
+				sessions.deleteExpired(clock.instant())
 			}
 			delay(1.hours)
 		}

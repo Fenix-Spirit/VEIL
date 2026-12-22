@@ -49,4 +49,10 @@ class InMemorySessionRepository: SessionRepository {
 		activeSessions.forEach { session -> sessions[session.id] = session.copy(revokedAt = now) }
 		activeSessions.size
 	}
+
+	override suspend fun deleteExpired(now: Instant): Int = mutex.withLock {
+		val expired = sessions.values.filter { !now.isBefore(it.refreshExpiresAt) }
+		expired.forEach { session -> sessions.remove(session.id) }
+		expired.size
+	}
 }

@@ -41,4 +41,11 @@ interface SessionRepository {
 	 * Returns the number of sessions revoked.
 	 */
 	suspend fun revokeFamily(familyId: Uuid, now: Instant): Int
+
+	/**
+	 * Deletes every session whose refresh token has expired, whatever its state.
+	 *
+	 * Returns the number of sessions deleted.
+	 */
+	suspend fun deleteExpired(now: Instant): Int
 }

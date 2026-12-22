@@ -7,8 +7,10 @@ import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.isNull
+import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.javatime.timestampWithTimeZone
 import org.jetbrains.exposed.v1.jdbc.Database
+import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
@@ -112,6 +114,12 @@ class PostgresSessionRepository(private val database: Database): SessionReposito
 			Sessions.update({ Sessions.familyId eq familyId and Sessions.revokedAt.isNull() }) {
 				it[Sessions.revokedAt] = now.atOffset(ZoneOffset.UTC)
 			}
+		}
+	}
+
+	override suspend fun deleteExpired(now: Instant): Int = withContext(Dispatchers.IO) {
+		transaction(database) {
+			Sessions.deleteWhere { Sessions.refreshExpiresAt lessEq now.atOffset(ZoneOffset.UTC) }
 		}
 	}
 }

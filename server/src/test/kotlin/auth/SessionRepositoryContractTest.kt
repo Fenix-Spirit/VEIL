@@ -155,6 +155,40 @@ abstract class SessionRepositoryContract {
 	}
 
 	@Test
+	fun deleteExpiredRemovesOnlySessionsWhoseRefreshTokenIsDead() = runTest {
+		val stores = newStores()
+		val userId = stores.newUserId()
+		val end = now.plusSeconds(1_000)
+		stores.sessions.create(session(userId, "past").copy(refreshExpiresAt = end.minusSeconds(1)))
+		stores.sessions.create(session(userId, "exact").copy(refreshExpiresAt = end))
+		val alive = session(userId, "alive").copy(accessExpiresAt = now, refreshExpiresAt = end.plusSeconds(1))
+		stores.sessions.create(alive)
+
+		assertEquals(2, stores.sessions.deleteExpired(end))
+		assertEquals(0, stores.sessions.deleteExpired(end))
+
+		assertNull(stores.sessions.findByRefreshHash("refresh-past"))
+		assertNull(stores.sessions.findByRefreshHash("refresh-exact"))
+		assertEquals(alive, stores.sessions.findByRefreshHash("refresh-alive"), "an expired ACCESS token is normal")
+	}
+
+	@Test
+	fun deleteExpiredKeepsRotatedAndRevokedSessionsThatHaveNotExpired() = runTest {
+		val stores = newStores()
+		val userId = stores.newUserId()
+		val rotated = session(userId, "1").also { stores.sessions.create(it) }
+		stores.sessions.rotate(rotated.id, nextOf(rotated, "2"), now)
+		val revoked = session(userId, "3").also { stores.sessions.create(it) }
+		stores.sessions.revoke(revoked.id, now)
+
+		assertEquals(0, stores.sessions.deleteExpired(now.plusSeconds(10)))
+
+		// without the rotated row, a stolen old token would no longer be recognised as reuse
+		assertNotNull(stores.sessions.findByRefreshHash("refresh-1"))
+		assertNotNull(stores.sessions.findByRefreshHash("refresh-3"))
+	}
+
+	@Test
 	fun ofManyParallelRotationsExactlyOneWins() = runBlocking<Unit> {
 		val stores = newStores()
 		val userId = stores.newUserId()
