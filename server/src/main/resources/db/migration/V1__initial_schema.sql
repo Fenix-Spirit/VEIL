@@ -35,4 +35,16 @@ create table one_time_prekeys(
     prekey_id integer not null,
     public_key text not null,
     primary key (user_id, prekey_id)
-)
+);
+
+create table queued_messages(
+    recipient_id uuid not null references users (id) on delete cascade ,
+    id uuid not null ,
+    sender_id uuid not null references users (id) on delete cascade ,
+    payload text not null ,
+    received_at timestamptz not null ,
+    seq bigint not null generated always as identity ,
+    primary key (recipient_id,id)
+);
+create index queued_messages_sender_id_idx on queued_messages (sender_id);
+create index queued_messages_received_at_idx on queued_messages (received_at);
