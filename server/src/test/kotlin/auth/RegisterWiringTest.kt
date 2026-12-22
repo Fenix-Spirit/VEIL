@@ -35,7 +35,7 @@ class RegisterWiringTest {
 		username = username,
 		password = password,
 		keyBundle = KeyBundle("sig", "agree", "agreeSig", SignedPrekey(1, "spk", "spkSig"), listOf(OneTimePrekey(1, "opk")), 1),
-		termsVersion = 1,
+		termsVersion = CURRENT_TERMS_VERSION,
 		ageConfirmed = true,
 	)
 
@@ -208,6 +208,22 @@ class RegisterWiringTest {
 
 		assertEquals(HttpStatusCode.BadRequest, response.status)
 		assertEquals("", response.bodyAsText())
+		assertNull(users.findUser("alice"))
+		assertEquals(0, hasher.hashes.get())
+	}
+
+	@Test
+	fun onlyTheCurrentTermsCanBeAcceptedAndOthersAreRefusedBeforeAnyWork() = testApplication {
+		val users = InMemoryUserRepository()
+		val hasher = CountingHasher()
+		application { testModule(users = users, hasher = hasher) }
+		val client = jsonClient()
+
+		for (version in listOf(CURRENT_TERMS_VERSION - 1, CURRENT_TERMS_VERSION + 1)) {
+			val response = client.registerRaw(request("alice").copy(termsVersion = version))
+			assertEquals(HttpStatusCode.BadRequest, response.status, "version $version")
+			assertEquals("", response.bodyAsText(), "version $version")
+		}
 		assertNull(users.findUser("alice"))
 		assertEquals(0, hasher.hashes.get())
 	}
