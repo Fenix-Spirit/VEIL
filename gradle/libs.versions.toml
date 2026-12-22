@@ -17,6 +17,7 @@ postgres = "42.7.15"
 flyway = "13.15.0"
 testContainers = "2.0.5"
 exposed = "1.6.2"
+hikariCP = "7.1.0"
 
 [libraries]
 kotlinx-io-core = { module = "org.jetbrains.kotlinx:kotlinx-io-core", version.ref = "kotlinxIo" }
@@ -50,6 +51,7 @@ flyway-core = { module = "org.flywaydb:flyway-core", version.ref = "flyway"}
 flyway-postgres = { module = "org.flywaydb:flyway-database-postgresql", version.ref = "flyway"}
 exposed-core = { module = "org.jetbrains.exposed:exposed-core", version.ref = "exposed"}
 exposed-jdbc = { module = "org.jetbrains.exposed:exposed-jdbc", version.ref = "exposed"}
+hikari-cp = { module = "com.zaxxer:HikariCP", version.ref = "hikariCP"}
 
 [plugins]
 kotlinJvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }

@@ -19,6 +19,7 @@ dependencies {
 	implementation(libs.postgres)
 	implementation(libs.exposed.core)
 	implementation(libs.exposed.jdbc)
+	implementation(libs.hikari.cp)
 
 	testImplementation(kotlin("test"))
 	testImplementation(libs.ktor.server.test.host)
