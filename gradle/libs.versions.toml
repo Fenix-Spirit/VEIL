@@ -13,6 +13,9 @@ kotlinxBrowser = "0.6.1"
 kotlinxSerialization = "1.13.0"
 logback = "1.6.8"
 bouncyCastle = "1.87"
+postgres = "42.7.15"
+flyway = "13.15.0"
+testContainers = "2.0.5"
 
 [libraries]
 kotlinx-io-core = { module = "org.jetbrains.kotlinx:kotlinx-io-core", version.ref = "kotlinxIo" }
@@ -40,6 +43,10 @@ kotlinx-serialization = {module = "org.jetbrains.kotlinx:kotlinx-serialization-j
 androidx-test-runner = {module = "androidx.test:runner", version.ref = "androidTestRunner"}
 androidx-test-ext-junit = {module = "androidx.test.ext:junit", version.ref = "junit"}
 bouncy-castle-jvm = {module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncyCastle"}
+postgres = { module = "org.postgresql:postgresql", version.ref = "postgres"}
+test-containers-postgres = { module = "org.testcontainers:testcontainers-postgresql", version.ref = "testContainers"}
+flyway-core = { module = "org.flywaydb:flyway-core", version.ref = "flyway"}
+flyway-postgres = { module = "org.flywaydb:flyway-database-postgresql", version.ref = "flyway"}
 
 [plugins]
 kotlinJvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }

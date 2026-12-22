@@ -14,10 +14,14 @@ dependencies {
 	implementation(libs.bouncy.castle.jvm)
 	implementation(libs.ktor.server.auth)
 	implementation(libs.ktor.server.websockets)
+	implementation(libs.flyway.core)
+	implementation(libs.flyway.postgres)
+	implementation(libs.postgres)
 
 	testImplementation(kotlin("test"))
 	testImplementation(libs.ktor.server.test.host)
 	testImplementation(libs.ktor.client.content.negotiation)
 	testImplementation(libs.kotlinx.coroutines.test)
 	testImplementation(libs.ktor.client.websockets)
+	testImplementation(libs.test.containers.postgres)
 }
