@@ -27,4 +27,13 @@ class HashRatchet(initialChainKey: ByteArray, private val kdf: Kdf = HkdfSha256)
 		if (received > counter) throw RatchetError.Gap(counter, received)
 		return next()
 	}
+
+	fun snapshot() = SendingState(chainKey.copyOf(), counter)
+	companion object {
+		fun restore(state: SendingState, kdf: Kdf = HkdfSha256): HashRatchet {
+			val ratchet = HashRatchet(state.chainKey, kdf)
+			ratchet.counter = state.counter
+			return ratchet
+		}
+	}
 }

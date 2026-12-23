@@ -36,4 +36,14 @@ class ReceivingRatchet(initialChainKey: ByteArray, private val maxSkip: Int = 10
 		}
 		return result
 	}
+
+	fun snapshot() = ReceivingState(chainKey.copyOf(), expected, skipped.mapValues { it.value.copyOf() })
+	companion object {
+		fun restore(state: ReceivingState, maxSkip: Int = 1000, kdf: Kdf = HkdfSha256): ReceivingRatchet {
+			val ratchet = ReceivingRatchet(state.chainKey, maxSkip, kdf)
+			ratchet.expected = state.expected
+			ratchet.skipped.putAll(state.skipped.mapValues { it.value.copyOf() })
+			return ratchet
+		}
+	}
 }
