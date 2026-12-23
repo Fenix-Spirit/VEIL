@@ -36,3 +36,13 @@ internal class SlowVault(private val vault: KeyVault) : KeyVault {
 	override suspend fun get(id: String): ByteArray? = vault.get(id).also { yield() }
 	override suspend fun destroy(id: String) { yield(); vault.destroy(id) }
 }
+
+/** The app "crashes" after [allowedPuts] writes. */
+internal class CrashingVault(private val vault: KeyVault, private var allowedPuts: Int) : KeyVault {
+	override suspend fun put(id: String, key: ByteArray) {
+		if (allowedPuts-- <= 0) error("crash")
+		vault.put(id, key)
+	}
+	override suspend fun get(id: String) = vault.get(id)
+	override suspend fun destroy(id: String) = vault.destroy(id)
+}

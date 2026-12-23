@@ -2,26 +2,15 @@ import com.spiritfenix.veil.client.CONVERSATION_INDEX_ID
 import com.spiritfenix.veil.client.Conversation
 import com.spiritfenix.veil.client.ConversationStore
 import com.spiritfenix.veil.client.base64ToBytes
-import com.spiritfenix.veil.storage.vault.KeyVault
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlin.test.*
 
-/** The app "crashes" after [allowedPuts] writes. */
-private class CrashingVault(private val vault: KeyVault, private var allowedPuts: Int) : KeyVault {
-	override suspend fun put(id: String, key: ByteArray) {
-		if (allowedPuts-- <= 0) error("crash")
-		vault.put(id, key)
-	}
-	override suspend fun get(id: String) = vault.get(id)
-	override suspend fun destroy(id: String) = vault.destroy(id)
-}
-
 /**
  * Step C6c, part 2: conversations are saved in the vault, one for each contact and device.
  * Each has a random id, and one encrypted entry (the index) says who each id belongs to.
- * [FakeDisk] is in KeyStoreTest.kt, [SlowVault] in ClientTestSupport.kt.
+ * [FakeDisk] is in KeyStoreTest.kt, [SlowVault] and [CrashingVault] in ClientTestSupport.kt.
  */
 class ConversationStoreTest {
 
