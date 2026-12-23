@@ -29,6 +29,7 @@ kotlin {
 			api(libs.cryptography.core)
 			implementation(libs.cryptography.optimal.providers)
 			implementation(libs.kotlinx.io.core)
+			implementation(libs.kotlinx.coroutines.core)
 		}
 		commonTest.dependencies {
 			implementation(kotlin("test"))
