@@ -30,6 +30,12 @@ class Session private constructor(
 		return plaintext
 	}
 
+	suspend fun snapshot(): SessionState = mutex.withLock {
+		SessionState(
+			sending = sending.mapValues { it.value.snapshot() },
+			receiving = receiving.mapValues { it.value.snapshot() },
+		)
+	}
 	companion object {
 		suspend fun create(suite: CipherSuite, secret: ByteArray, isInitiator: Boolean): Session {
 			val mine = if (isInitiator) "initiator" else "responder"
@@ -40,6 +46,11 @@ class Session private constructor(
 			val receiving = Channel.entries.associateWith { channel ->
 				ReceivingRatchet(suite.kdf.derive(secret, "veil-$theirs-${channel.label}"), kdf = suite.kdf)
 			}
+			return Session(suite, sending, receiving)
+		}
+		fun restore(suite: CipherSuite, state: SessionState): Session {
+			val sending = state.sending.mapValues { HashRatchet.restore(it.value, suite.kdf) }
+			val receiving = state.receiving.mapValues { ReceivingRatchet.restore(it.value, kdf = suite.kdf) }
 			return Session(suite, sending, receiving)
 		}
 	}
