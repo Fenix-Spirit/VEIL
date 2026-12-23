@@ -11,9 +11,14 @@ internal class Messenger(private val keys: KeyStore, private val conversations: 
 			checkNotNull(keys.loadOwnKeys()) { "Own keys have not been initialized" },
 			payload.hdr
 		)
+		if (existing != null) {
+			conversation.usedPrekeyId?.let { keys.deleteOneTimePrekey(it) }
+		}
 		val plaintext = conversation.decrypt(payload, ephemeral)
 		conversations.save(contact, ONLY_DEVICE, conversation)
-		payload.hdr.start?.opk?.let { keys.deleteOneTimePrekey(it) }
+    	if (existing == null) {
+			conversation.usedPrekeyId?.let { keys.deleteOneTimePrekey(it) }
+		}
 		return plaintext
 	}
 }

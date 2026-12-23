@@ -70,6 +70,7 @@ internal class KeyStore(private val vault: KeyVault) {
 
 	suspend fun deleteOneTimePrekey(id: Int) = mutex.withLock {
 		val keys = read() ?: return@withLock
+		if (id !in keys.oneTimePrekeys.keys) return@withLock
 		write(keys.withoutOneTimePrekey(id))
 	}
 

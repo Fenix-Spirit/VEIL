@@ -75,4 +75,13 @@ class PrekeyDeletionTest {
 		}
 		assertEquals(setOf(3, 5), assertNotNull(store.loadOwnKeys()).oneTimePrekeys.keys)
 	}
+
+	@Test
+	fun deletingAMissingPrekeyWritesNothing() = runTest {
+		val disk = FakeDisk()
+		KeyStore(disk.openVault()).saveOwnKeys(newOwnKeys(oneTimePrekeyCount = 3))
+
+		// this vault fails at the first write
+		KeyStore(CrashingVault(disk.openVault(), allowedPuts = 0)).deleteOneTimePrekey(99)
+	}
 }

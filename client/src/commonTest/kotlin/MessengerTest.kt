@@ -4,8 +4,10 @@ import com.spiritfenix.veil.client.KeyStore
 import com.spiritfenix.veil.client.Messenger
 import com.spiritfenix.veil.client.ONLY_DEVICE
 import com.spiritfenix.veil.client.OwnKeys
+import com.spiritfenix.veil.client.SavedConversation
 import com.spiritfenix.veil.crypto.DecryptionFailed
 import com.spiritfenix.veil.crypto.HandshakeFailed
+import com.spiritfenix.veil.crypto.RatchetError
 import com.spiritfenix.veil.protocol.Payload
 import com.spiritfenix.veil.storage.vault.KeyVault
 import kotlinx.coroutines.test.runTest
@@ -162,5 +164,60 @@ class MessengerTest {
 		// there was no ack, so the server delivers the same message again
 		assertEquals("hi Bob", bob.openApp().read(first))
 		assertEquals(setOf(2, 3), bob.savedPrekeyIds())
+	}
+
+	// ---- step C7b: only the prekey that started the conversation is deleted, even after a crash
+
+	@Test
+	fun aContactCannotDeleteOtherPrekeys() = runTest {
+		val bob = newBob()
+		val alice = Conversation.start(newOwnKeys(), bob.keys.asFetchedBundle())
+		assertEquals("hi", bob.openApp().read(alice.sendText("hi")))
+
+		// Alice changes her app: her next message says that it used the prekey 3
+		val saved = alice.toSaved()
+		val lyingAlice = Conversation.restore(
+			SavedConversation(
+				suiteId = saved.suiteId,
+				identities = saved.identities,
+				start = assertNotNull(saved.start).copy(opk = 3),
+				sending = saved.sending,
+				receiving = saved.receiving,
+			)
+		)
+		assertEquals("trust me", bob.openApp().read(lyingAlice.sendText("trust me")))
+
+		assertEquals(setOf(2, 3), bob.savedPrekeyIds(), "somebody else may be using the prekey 3")
+	}
+
+	@Test
+	fun aPrekeyLeftByACrashIsDeletedWithTheNextMessage() = runTest {
+		val bob = newBob()
+		val alice = Conversation.start(newOwnKeys(), bob.keys.asFetchedBundle())
+		bob.crashBeforeDeletingThePrekey(alice.sendText("one"))
+
+		assertEquals("two", bob.openApp().read(alice.sendText("two")))
+
+		assertEquals(setOf(2, 3), bob.savedPrekeyIds())
+	}
+
+	@Test
+	fun aPrekeyLeftByACrashIsDeletedWhenTheMessageComesAgain() = runTest {
+		val bob = newBob()
+		val first = Conversation.start(newOwnKeys(), bob.keys.asFetchedBundle()).sendText("one")
+		bob.crashBeforeDeletingThePrekey(first)
+
+		// its key was already used, so it can't be read twice
+		assertFailsWith<RatchetError.Replay> { bob.openApp().read(first) }
+
+		assertEquals(setOf(2, 3), bob.savedPrekeyIds())
+	}
+
+	/** Two writes save the conversation (itself and the index). The third one would delete the prekey. */
+	private suspend fun BobsDevice.crashBeforeDeletingThePrekey(message: Payload) {
+		val crashing = openApp { CrashingVault(it, allowedPuts = 2) }
+		assertFailsWith<IllegalStateException> { crashing.read(message) }
+		assertNotNull(savedConversation(), "the conversation was saved before the crash")
+		assertEquals(setOf(1, 2, 3), savedPrekeyIds(), "the prekey was not deleted yet")
 	}
 }
