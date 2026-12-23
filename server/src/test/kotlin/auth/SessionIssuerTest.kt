@@ -1,22 +1,12 @@
 package auth
 
-import com.spiritfenix.veil.server.auth.AuthConfig
-import com.spiritfenix.veil.server.auth.InMemorySessionRepository
-import com.spiritfenix.veil.server.auth.SessionIssuer
-import com.spiritfenix.veil.server.auth.User
-import com.spiritfenix.veil.server.auth.tokenHash
+import com.spiritfenix.veil.server.auth.*
 import kotlinx.coroutines.test.runTest
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
-import kotlin.test.assertNotEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
+import kotlin.test.*
 import kotlin.uuid.Uuid
 
 class SessionIssuerTest {

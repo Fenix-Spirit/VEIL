@@ -10,11 +10,7 @@ import testConfig
 import testDummyHash
 import java.time.Duration
 import java.time.Instant
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNotEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
+import kotlin.test.*
 
 /**
  * Step 3a of refresh with rotation: the issuer builds the next session.

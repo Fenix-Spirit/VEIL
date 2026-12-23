@@ -3,7 +3,9 @@ package com.spiritfenix.veil.server
 import com.spiritfenix.veil.server.auth.*
 import com.spiritfenix.veil.server.db.DatabaseConfig
 import com.spiritfenix.veil.server.db.PostgresDatabase
-import com.spiritfenix.veil.server.keys.*
+import com.spiritfenix.veil.server.keys.InMemoryKeyDirectory
+import com.spiritfenix.veil.server.keys.KeyDirectory
+import com.spiritfenix.veil.server.keys.PostgresKeyDirectory
 import com.spiritfenix.veil.server.relay.InMemoryMessageQueue
 import com.spiritfenix.veil.server.relay.MessageQueue
 import com.spiritfenix.veil.server.relay.PostgresMessageQueue

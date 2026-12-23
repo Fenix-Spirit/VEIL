@@ -2,11 +2,7 @@ package auth
 
 import com.spiritfenix.veil.server.auth.InMemorySessionRepository
 import com.spiritfenix.veil.server.auth.Session
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.*
 import kotlinx.coroutines.test.runTest
 import java.time.Instant
 import kotlin.test.*

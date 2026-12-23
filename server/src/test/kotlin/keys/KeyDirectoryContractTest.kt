@@ -9,11 +9,7 @@ import com.spiritfenix.veil.server.auth.UserRepository
 import com.spiritfenix.veil.server.keys.InMemoryKeyDirectory
 import com.spiritfenix.veil.server.keys.KeyDirectory
 import com.spiritfenix.veil.server.keys.PostgresKeyDirectory
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.*
 import kotlinx.coroutines.test.runTest
 import migratedDatabase
 import kotlin.test.Test

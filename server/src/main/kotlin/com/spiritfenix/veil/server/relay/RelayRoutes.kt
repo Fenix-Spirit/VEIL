@@ -1,14 +1,9 @@
 package com.spiritfenix.veil.server.relay
 
 import com.spiritfenix.veil.protocol.*
-import com.spiritfenix.veil.server.auth.SessionRepository
-import com.spiritfenix.veil.server.auth.UserRepository
-import com.spiritfenix.veil.server.auth.handleFromUsername
-import com.spiritfenix.veil.server.auth.principalForToken
-import com.spiritfenix.veil.server.auth.usernameFromHandle
-import io.ktor.server.routing.Route
-import io.ktor.server.websocket.DefaultWebSocketServerSession
-import io.ktor.server.websocket.webSocket
+import com.spiritfenix.veil.server.auth.*
+import io.ktor.server.routing.*
+import io.ktor.server.websocket.*
 import io.ktor.websocket.*
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.SerializationException

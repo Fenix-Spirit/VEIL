@@ -1,7 +1,10 @@
-import dev.whyoleg.cryptography.*
-import dev.whyoleg.cryptography.algorithms.*
+import dev.whyoleg.cryptography.CryptographyProvider
+import dev.whyoleg.cryptography.algorithms.AES
+import dev.whyoleg.cryptography.algorithms.XDH
 import kotlinx.coroutines.test.runTest
-import kotlin.test.*
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
 
 class HandshakeSpikeTest {
 	private val provider = CryptographyProvider.Default

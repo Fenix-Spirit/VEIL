@@ -1,7 +1,5 @@
 package com.spiritfenix.veil.crypto
 
-import dev.whyoleg.cryptography.algorithms.EdDSA
-
 class CipherSuite(
 	val id: Int,
 	val agreement: KeyAgreement,

@@ -1,6 +1,9 @@
 import com.spiritfenix.veil.protocol.*
 import kotlinx.serialization.SerializationException
-import kotlin.test.*
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 
 class FramesTest {
 	private val auth: ClientFrame = Auth(

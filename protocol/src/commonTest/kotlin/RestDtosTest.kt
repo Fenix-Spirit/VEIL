@@ -1,5 +1,8 @@
 import com.spiritfenix.veil.protocol.ProtocolJson
-import com.spiritfenix.veil.protocol.restdtos.auth.*
+import com.spiritfenix.veil.protocol.restdtos.auth.AuthResponse
+import com.spiritfenix.veil.protocol.restdtos.auth.LoginRequest
+import com.spiritfenix.veil.protocol.restdtos.auth.RefreshRequest
+import com.spiritfenix.veil.protocol.restdtos.auth.RegisterRequest
 import com.spiritfenix.veil.protocol.restdtos.keys.*
 import kotlin.test.Test
 import kotlin.test.assertEquals

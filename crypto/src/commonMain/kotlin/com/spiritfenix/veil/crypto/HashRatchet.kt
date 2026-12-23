@@ -1,10 +1,5 @@
 package com.spiritfenix.veil.crypto
 
-import dev.whyoleg.cryptography.BinarySize.Companion.bits
-import dev.whyoleg.cryptography.CryptographyProvider
-import dev.whyoleg.cryptography.algorithms.HKDF
-import dev.whyoleg.cryptography.algorithms.SHA256
-
 sealed class RatchetError(message: String) : Exception(message) {
 	class Replay(val counter: Int) : RatchetError("Replay or old counter: $counter")
 	class Gap(val expected: Int, val got: Int) : RatchetError("Gap: expected $expected, got $got")

@@ -2,7 +2,8 @@ import com.spiritfenix.veil.crypto.HashRatchet
 import com.spiritfenix.veil.crypto.Kdf
 import com.spiritfenix.veil.crypto.ReceivingRatchet
 import kotlinx.coroutines.test.runTest
-import kotlin.test.*
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
 
 /** The ratchets must use the Kdf of the suite they are given, or a new suite would silently keep the old one. */
 class RatchetKdfTest {

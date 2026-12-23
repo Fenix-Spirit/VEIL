@@ -1,8 +1,4 @@
-import com.spiritfenix.veil.crypto.Ed25519Signer
-import com.spiritfenix.veil.crypto.KeyAgreement
-import com.spiritfenix.veil.crypto.KeyPair
-import com.spiritfenix.veil.crypto.Signer
-import com.spiritfenix.veil.crypto.X25519KeyAgreement
+import com.spiritfenix.veil.crypto.*
 import kotlinx.coroutines.test.runTest
 import kotlin.test.*
 

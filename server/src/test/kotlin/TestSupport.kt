@@ -5,13 +5,9 @@ import com.spiritfenix.veil.server.module
 import com.spiritfenix.veil.server.relay.ConnectionRegistry
 import com.spiritfenix.veil.server.relay.InMemoryMessageQueue
 import com.spiritfenix.veil.server.relay.MessageQueue
-import io.ktor.server.application.Application
+import io.ktor.server.application.*
 import kotlinx.coroutines.runBlocking
-import java.time.Clock
-import java.time.Duration
-import java.time.Instant
-import java.time.ZoneId
-import java.time.ZoneOffset
+import java.time.*
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration.Companion.seconds

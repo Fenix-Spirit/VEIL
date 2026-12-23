@@ -1,20 +1,11 @@
 package relay
 
+import MutableClock
 import ch.qos.logback.classic.Logger
 import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.classic.spi.ThrowableProxyUtil
 import ch.qos.logback.core.read.ListAppender
-import com.spiritfenix.veil.protocol.Auth
-import com.spiritfenix.veil.protocol.ClientFrame
-import com.spiritfenix.veil.protocol.ErrorCode
-import com.spiritfenix.veil.protocol.ErrorFrame
-import com.spiritfenix.veil.protocol.MessageAccepted
-import com.spiritfenix.veil.protocol.MessageDeliver
-import com.spiritfenix.veil.protocol.Payload
-import com.spiritfenix.veil.protocol.PayloadHeader
-import com.spiritfenix.veil.protocol.ProtocolJson
-import com.spiritfenix.veil.protocol.SendMessage
-import com.spiritfenix.veil.protocol.ServerFrame
+import com.spiritfenix.veil.protocol.*
 import com.spiritfenix.veil.protocol.restdtos.auth.AuthResponse
 import com.spiritfenix.veil.protocol.restdtos.auth.RegisterRequest
 import com.spiritfenix.veil.protocol.restdtos.keys.KeyBundle
@@ -22,33 +13,22 @@ import com.spiritfenix.veil.protocol.restdtos.keys.OneTimePrekey
 import com.spiritfenix.veil.protocol.restdtos.keys.SignedPrekey
 import com.spiritfenix.veil.server.auth.InMemoryUserRepository
 import com.spiritfenix.veil.server.relay.InMemoryMessageQueue
-import io.ktor.client.HttpClient
-import io.ktor.client.call.body
-import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
-import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
-import io.ktor.client.plugins.websocket.WebSockets
-import io.ktor.client.plugins.websocket.webSocket
-import io.ktor.client.request.post
-import io.ktor.client.request.setBody
-import io.ktor.http.ContentType
-import io.ktor.http.contentType
-import io.ktor.serialization.kotlinx.json.json
-import io.ktor.server.testing.ApplicationTestBuilder
-import io.ktor.server.testing.testApplication
-import io.ktor.websocket.Frame
-import io.ktor.websocket.readText
+import io.ktor.client.*
+import io.ktor.client.call.*
+import io.ktor.client.plugins.contentnegotiation.*
+import io.ktor.client.plugins.websocket.*
+import io.ktor.client.request.*
+import io.ktor.http.*
+import io.ktor.serialization.kotlinx.json.*
+import io.ktor.server.testing.*
+import io.ktor.websocket.*
 import kotlinx.coroutines.withTimeout
 import org.slf4j.LoggerFactory
+import testModule
 import java.time.Instant
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
+import kotlin.test.*
 import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
-import MutableClock
-import testModule
 
 class RelaySendTest {
 	private val start = Instant.parse("2026-12-20T10:00:00Z")

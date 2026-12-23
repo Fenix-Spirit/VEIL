@@ -9,17 +9,20 @@ import com.spiritfenix.veil.protocol.restdtos.auth.RegisterRequest
 import com.spiritfenix.veil.protocol.restdtos.keys.KeyBundle
 import com.spiritfenix.veil.protocol.restdtos.keys.OneTimePrekey
 import com.spiritfenix.veil.protocol.restdtos.keys.SignedPrekey
-import io.ktor.client.call.body
-import io.ktor.serialization.kotlinx.json.json
-import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.call.*
+import io.ktor.client.plugins.contentnegotiation.*
 import io.ktor.client.request.*
-import io.ktor.client.statement.bodyAsText
+import io.ktor.client.statement.*
 import io.ktor.http.*
-import io.ktor.server.testing.testApplication
+import io.ktor.serialization.kotlinx.json.*
+import io.ktor.server.testing.*
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import testModule
-import kotlin.test.*
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class RegisterTest {
 	@Test

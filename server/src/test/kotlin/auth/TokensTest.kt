@@ -2,11 +2,7 @@ package auth
 
 import com.spiritfenix.veil.server.auth.newToken
 import com.spiritfenix.veil.server.auth.tokenHash
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotEquals
-import kotlin.test.assertTrue
+import kotlin.test.*
 
 class TokensTest {
 	@Test

@@ -2,7 +2,9 @@ import com.spiritfenix.veil.crypto.HashRatchet
 import com.spiritfenix.veil.crypto.RatchetError
 import com.spiritfenix.veil.crypto.ReceivingRatchet
 import kotlinx.coroutines.test.runTest
-import kotlin.test.*
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertFailsWith
 
 /**
  * The receiving side of the ratchet. Messages can be late, missing or forged:

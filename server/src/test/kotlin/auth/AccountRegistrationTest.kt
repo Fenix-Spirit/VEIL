@@ -4,13 +4,7 @@ import TestDatabase
 import com.spiritfenix.veil.protocol.restdtos.keys.KeyBundle
 import com.spiritfenix.veil.protocol.restdtos.keys.OneTimePrekey
 import com.spiritfenix.veil.protocol.restdtos.keys.SignedPrekey
-import com.spiritfenix.veil.server.auth.AcceptedTerms
-import com.spiritfenix.veil.server.auth.AccountRegistration
-import com.spiritfenix.veil.server.auth.InMemoryAccountRegistration
-import com.spiritfenix.veil.server.auth.InMemoryUserRepository
-import com.spiritfenix.veil.server.auth.PostgresAccountRegistration
-import com.spiritfenix.veil.server.auth.PostgresUserRepository
-import com.spiritfenix.veil.server.auth.UserRepository
+import com.spiritfenix.veil.server.auth.*
 import com.spiritfenix.veil.server.keys.InMemoryKeyDirectory
 import com.spiritfenix.veil.server.keys.KeyDirectory
 import com.spiritfenix.veil.server.keys.PostgresKeyDirectory
@@ -18,11 +12,7 @@ import kotlinx.coroutines.test.runTest
 import migratedDatabase
 import java.time.Instant
 import java.time.OffsetDateTime
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFails
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
+import kotlin.test.*
 
 /** Registering creates the user, publishes the key bundle and records the terms, as one operation. */
 abstract class AccountRegistrationContract {

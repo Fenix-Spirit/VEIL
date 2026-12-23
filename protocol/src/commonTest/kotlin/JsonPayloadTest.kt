@@ -1,4 +1,7 @@
-import com.spiritfenix.veil.protocol.*
+import com.spiritfenix.veil.protocol.MESSAGE_FORMAT_VERSION
+import com.spiritfenix.veil.protocol.Payload
+import com.spiritfenix.veil.protocol.PayloadHeader
+import com.spiritfenix.veil.protocol.ProtocolJson
 import kotlinx.serialization.SerializationException
 import kotlin.test.*
 

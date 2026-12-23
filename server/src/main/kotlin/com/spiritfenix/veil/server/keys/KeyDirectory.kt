@@ -1,6 +1,7 @@
 package com.spiritfenix.veil.server.keys
 
-import com.spiritfenix.veil.protocol.restdtos.keys.*
+import com.spiritfenix.veil.protocol.restdtos.keys.KeyBundle
+import com.spiritfenix.veil.protocol.restdtos.keys.OneTimePrekey
 import kotlin.uuid.Uuid
 
 interface KeyDirectory {

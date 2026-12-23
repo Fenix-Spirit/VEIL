@@ -7,12 +7,8 @@ import com.spiritfenix.veil.server.auth.SessionRepository
 import com.spiritfenix.veil.server.relay.InMemoryMessageQueue
 import com.spiritfenix.veil.server.relay.MessageQueue
 import com.spiritfenix.veil.server.relay.QueuedMessage
-import io.ktor.server.testing.testApplication
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
+import io.ktor.server.testing.*
+import kotlinx.coroutines.*
 import testModule
 import java.time.Instant
 import kotlin.test.Test

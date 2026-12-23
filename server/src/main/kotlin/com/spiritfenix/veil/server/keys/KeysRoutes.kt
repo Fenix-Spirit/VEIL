@@ -1,19 +1,16 @@
 package com.spiritfenix.veil.server.keys
 
 import com.spiritfenix.veil.protocol.restdtos.keys.FetchedKeyBundle
-import com.spiritfenix.veil.protocol.restdtos.keys.OneTimePrekey
 import com.spiritfenix.veil.protocol.restdtos.keys.PrekeyCountResponse
 import com.spiritfenix.veil.protocol.restdtos.keys.ReplenishPrekeysRequest
 import com.spiritfenix.veil.server.auth.SERVER_NAME
 import com.spiritfenix.veil.server.auth.SessionPrincipal
 import com.spiritfenix.veil.server.auth.UserRepository
 import com.spiritfenix.veil.server.auth.usernameFromHandle
-import io.ktor.http.HttpStatusCode
-import io.ktor.server.auth.authenticate
-import io.ktor.server.auth.principal
-import io.ktor.server.request.receive
-import io.ktor.server.response.respond
-import io.ktor.server.routing.Route
+import io.ktor.http.*
+import io.ktor.server.auth.*
+import io.ktor.server.request.*
+import io.ktor.server.response.*
 import io.ktor.server.routing.*
 
 fun Route.keysRoutes(keys: KeyDirectory,users: UserRepository) {
