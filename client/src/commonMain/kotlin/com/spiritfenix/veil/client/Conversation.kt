@@ -7,10 +7,10 @@ import com.spiritfenix.veil.crypto.DecryptionFailed
 import com.spiritfenix.veil.crypto.EncryptedMessage
 import com.spiritfenix.veil.crypto.Handshake
 import com.spiritfenix.veil.crypto.HandshakeFailed
-import com.spiritfenix.veil.crypto.KeyPair
 import com.spiritfenix.veil.crypto.PrekeyBundle
 import com.spiritfenix.veil.crypto.PublicIdentity
 import com.spiritfenix.veil.crypto.Session
+import com.spiritfenix.veil.crypto.SessionState
 import com.spiritfenix.veil.protocol.MESSAGE_FORMAT_VERSION
 import com.spiritfenix.veil.protocol.Payload
 import com.spiritfenix.veil.protocol.PayloadHeader
@@ -51,7 +51,28 @@ internal class Conversation private constructor(
 		return unpad(message)
 	}
 
+	suspend fun toSaved(): SavedConversation {
+		val state = session.snapshot()
+		return SavedConversation(
+			suiteId = suite.id,
+			identities = identities,
+			start = start,
+			sending = state.sending.mapValues { it.value.toSaved() },
+			receiving = state.receiving.mapValues { it.value.toSaved() },
+		)
+	}
+
 	companion object {
+		fun restore(saved: SavedConversation): Conversation {
+			check(saved.v == CONVERSATION_FORMAT_VERSION) { "Unsupported conversation format: ${saved.v}" }
+			val suite = CipherSuites.byId(saved.suiteId) ?: throw UnsupportedMessage()
+			val state = SessionState(
+				sending = saved.sending.mapValues { it.value.toState() },
+				receiving = saved.receiving.mapValues { it.value.toState() },
+			)
+			return Conversation(suite, Session.restore(suite, state), saved.identities, saved.start)
+		}
+
 		private fun identities(initiatorSigning: String, initiatorAgreement: String, responderSigning: String, responderAgreement: String) =
 			listOf(initiatorSigning, initiatorAgreement, responderSigning, responderAgreement).joinToString("|")
 
@@ -105,7 +126,6 @@ internal class Conversation private constructor(
 				Session.create(suite, secret, isInitiator = false),
 				identities(start.sk, start.ik, mine.signing.publicKey.toBase64(), mine.agreement.publicKey.toBase64()),
 				null)
-
 		}
 	}
 }
