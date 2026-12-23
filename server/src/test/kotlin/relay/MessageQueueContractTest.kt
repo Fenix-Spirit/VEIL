@@ -2,6 +2,7 @@ package relay
 
 import com.spiritfenix.veil.protocol.Payload
 import com.spiritfenix.veil.protocol.PayloadHeader
+import com.spiritfenix.veil.protocol.SessionStart
 import com.spiritfenix.veil.server.auth.InMemoryUserRepository
 import com.spiritfenix.veil.server.auth.PostgresUserRepository
 import com.spiritfenix.veil.server.auth.UserRepository
@@ -36,7 +37,10 @@ abstract class MessageQueueContract {
 		val alice = stores.newUserId("alice")
 		val bob = stores.newUserId("bob")
 		val first = message(uid(1), alice, bob).copy(
-			payload = Payload(PayloadHeader(n = 4, suite = 2, ik = "ik", ek = "ek", spk = 5, opk = 6), ct = "Y3Q")
+			payload = Payload(
+				PayloadHeader(n = 4, suite = 2, start = SessionStart("ik", "sk", "sig", "ek", spk = 5, opk = 6)),
+				ct = "Y3Q",
+			)
 		)
 		val later = message(uid(2), alice, bob, t0.plusSeconds(1))      // optional header fields are null here
 		stores.queue.enqueue(first)

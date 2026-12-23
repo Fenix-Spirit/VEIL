@@ -11,7 +11,18 @@ class LimitsTest {
 			id = "00000000-0000-0000-0000-000000000000",
 			to = "a".repeat(32) + "@server",
 			payload = Payload(
-				PayloadHeader(n = 0, suite = 1, ik = "A".repeat(1500), ek = "A".repeat(1500), spk = 1, opk = 1),
+				PayloadHeader(
+					n = 0,
+					suite = 1,
+					start = SessionStart(
+						ik = "A".repeat(1500),
+						sk = "A".repeat(44),        // Ed25519 public key
+						sig = "A".repeat(88),       // Ed25519 signature
+						ek = "A".repeat(1500),
+						spk = 1,
+						opk = 1,
+					),
+				),
 				ct = "A".repeat(ciphertextChars),
 			),
 		)

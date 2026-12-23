@@ -41,11 +41,18 @@ class HandshakeTest {
 		oneTimePrekey = oneTime,
 	)
 
+	/** [agreementKey] signed by a signing key made just for it: what an honest sender puts in the first message. */
+	private suspend fun signedIdentity(agreementKey: ByteArray): PublicIdentity {
+		val signing = suite.signer.generateKeyPair()
+		val signature = handshake.signKey(signing.privateKey, KeyRole.IDENTITY_AGREEMENT, agreementKey)
+		return PublicIdentity(signing.publicKey, agreementKey, signature)
+	}
+
 	private suspend fun Bob.answer(
 		theirIdentityKey: ByteArray,
 		theirEphemeralKey: ByteArray,
 		oneTime: KeyPair? = oneTimePrekey,
-	) = handshake.answer(identity, signedPrekey, oneTime, theirIdentityKey, theirEphemeralKey)
+	) = handshake.answer(identity, signedPrekey, oneTime, signedIdentity(theirIdentityKey), theirEphemeralKey)
 
 	// ---- the normal case
 
@@ -77,7 +84,7 @@ class HandshakeTest {
 		val identity = pair(3, "5dfedd3b6bd47f6fa28ee15d969d5bb0ea53774d488bdaf9df1c6e0124b3ef22")
 		val signedPrekey = pair(4, "ac01b2209e86354fb853237b5de0f4fab13c7fcbf433a61c019369617fecf10b")
 		val oneTimePrekey = pair(5, "50a61409b1ddd0325e9b16b700e719e9772c07000b1bd7786e907c653d20495d")
-		val aliceIdentity = "a4e09292b651c278b9772c569f5fa9bb13d906b46ab68c9df9dc2b4409f8a209".hex()
+		val aliceIdentity = signedIdentity("a4e09292b651c278b9772c569f5fa9bb13d906b46ab68c9df9dc2b4409f8a209".hex())
 		val aliceEphemeral = "ce8d3ad1ccb633ec7b70c17814a5c76ecd029685050d344745ba05870e587d59".hex()
 
 		assertContentEquals(
@@ -117,6 +124,25 @@ class HandshakeTest {
 		val started = handshake.start(mallory, bob.bundle())
 
 		assertFalse(started.secret.contentEquals(bob.answer(alice.publicKey, started.ephemeralKey)))
+	}
+
+	@Test
+	fun bobRefusesAnIdentityThatIsNotProperlySigned() = runTest {
+		val bob = newBob()
+		val alice = signedIdentity(suite.agreement.generateKeyPair().publicKey)
+		val mallory = signedIdentity(suite.agreement.generateKeyPair().publicKey)
+		val ephemeralKey = suite.agreement.generateKeyPair().publicKey
+		suspend fun answer(theirs: PublicIdentity) =
+			handshake.answer(bob.identity, bob.signedPrekey, null, theirs, ephemeralKey)
+
+		answer(alice)       // the honest one works
+
+		assertFailsWith<HandshakeFailed>("Alice's signing key with Mallory's agreement key") {
+			answer(PublicIdentity(alice.signingKey, mallory.agreementKey, mallory.agreementSignature))
+		}
+		assertFailsWith<HandshakeFailed>("Alice's old signature on another key") {
+			answer(PublicIdentity(alice.signingKey, mallory.agreementKey, alice.agreementSignature))
+		}
 	}
 
 	// ---- a server that cheats

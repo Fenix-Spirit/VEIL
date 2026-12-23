@@ -9,6 +9,12 @@ enum class KeyRole(val label: String) {
 	SIGNED_PREKEY("veil-signed-prekey"),
 }
 
+class PublicIdentity(
+	val signingKey: ByteArray,
+	val agreementKey: ByteArray,
+	val agreementSignature: ByteArray,
+)
+
 class PrekeyBundle(
 	val identitySigningKey: ByteArray,
 	val identityAgreementKey: ByteArray,
@@ -54,11 +60,12 @@ class Handshake(private val suite: CipherSuite) {
 		myIdentity: KeyPair,
 		mySignedPrekey: KeyPair,
 		myOneTimePrekey: KeyPair?,
-		theirIdentityKey: ByteArray,
+		theirs: PublicIdentity,
 		theirEphemeralKey: ByteArray,
 	): ByteArray {
 		try {
-			val row1 = suite.agreement.agree(mySignedPrekey.privateKey, theirIdentityKey)
+			checkSignature(theirs.signingKey, KeyRole.IDENTITY_AGREEMENT, theirs.agreementKey, theirs.agreementSignature)
+			val row1 = suite.agreement.agree(mySignedPrekey.privateKey, theirs.agreementKey)
 			val row2 = suite.agreement.agree(myIdentity.privateKey, theirEphemeralKey)
 			val row3 = suite.agreement.agree(mySignedPrekey.privateKey, theirEphemeralKey)
 			val row4 = myOneTimePrekey?.let { suite.agreement.agree(myOneTimePrekey.privateKey, theirEphemeralKey) } ?: ByteArray(0)

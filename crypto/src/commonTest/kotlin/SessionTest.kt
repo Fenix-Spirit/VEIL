@@ -5,6 +5,7 @@ import com.spiritfenix.veil.crypto.EncryptedMessage
 import com.spiritfenix.veil.crypto.Handshake
 import com.spiritfenix.veil.crypto.KeyRole
 import com.spiritfenix.veil.crypto.PrekeyBundle
+import com.spiritfenix.veil.crypto.PublicIdentity
 import com.spiritfenix.veil.crypto.RatchetError
 import com.spiritfenix.veil.crypto.Session
 import kotlinx.coroutines.Dispatchers
@@ -151,8 +152,14 @@ class SessionTest {
 		val started = handshake.start(aliceIdentity, bundle)
 		val message = Session.create(suite, started.secret, isInitiator = true).send("hi Bob")
 
-		val bobSecret =
-			handshake.answer(bobIdentity, bobPrekey, bobOneTime, aliceIdentity.publicKey, started.ephemeralKey)
+		val aliceSigning = suite.signer.generateKeyPair()
+		val alicePublic = PublicIdentity(
+			signingKey = aliceSigning.publicKey,
+			agreementKey = aliceIdentity.publicKey,
+			agreementSignature =
+				handshake.signKey(aliceSigning.privateKey, KeyRole.IDENTITY_AGREEMENT, aliceIdentity.publicKey),
+		)
+		val bobSecret = handshake.answer(bobIdentity, bobPrekey, bobOneTime, alicePublic, started.ephemeralKey)
 		assertEquals("hi Bob", Session.create(suite, bobSecret, isInitiator = false).read(message))
 	}
 }
