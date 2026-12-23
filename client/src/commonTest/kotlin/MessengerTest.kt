@@ -10,6 +10,10 @@ import com.spiritfenix.veil.crypto.HandshakeFailed
 import com.spiritfenix.veil.crypto.RatchetError
 import com.spiritfenix.veil.protocol.Payload
 import com.spiritfenix.veil.storage.vault.KeyVault
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlin.test.*
 
@@ -43,6 +47,8 @@ private suspend fun newBob(): BobsDevice {
 /** Null when the message was already read before. */
 private suspend fun Messenger.read(payload: Payload, from: String = ALICE, ephemeral: Boolean = false): String? =
 	receive(from, payload, ephemeral)?.decodeToString()
+
+private suspend fun Messenger.write(text: String, to: String = ALICE): Payload = send(to, text.encodeToByteArray())
 
 /**
  * Step C7a: one received message, in the right order: decrypt, save the conversation, delete the prekey.
@@ -263,5 +269,91 @@ class MessengerTest {
 		assertFailsWith<RatchetError.TooFarAhead> { bob.openApp().read(tooFar) }
 
 		assertEquals("two", bob.openApp().read(next), "the real message still works")
+	}
+
+	// ---- step C7d: sending, and doing two things at the same time
+	// [SlowVault] lets other coroutines run in the middle of every read and write
+
+	/** Alice wrote first and Bob read it, so Bob has a saved conversation. */
+	private suspend fun BobsDevice.aliceWritesFirst(): Conversation {
+		val alice = Conversation.start(newOwnKeys(), keys.asFetchedBundle())
+		assertEquals("hi Bob", openApp().read(alice.sendText("hi Bob")))
+		return alice
+	}
+
+	@Test
+	fun bobCanAnswer() = runTest {
+		val bob = newBob()
+		val alice = bob.aliceWritesFirst()
+
+		assertEquals("hi Alice", alice.readText(bob.openApp().write("hi Alice")))
+
+		val typing = bob.openApp().send(ALICE, "typing".encodeToByteArray(), ephemeral = true)
+		assertEquals("typing", alice.decrypt(typing, ephemeral = true).decodeToString())
+	}
+
+	@Test
+	fun aNumberIsNeverUsedAgainAfterARestart() = runTest {
+		val bob = newBob()
+		bob.aliceWritesFirst()
+
+		val numbers = List(3) { bob.openApp().write("message").hdr.n }
+
+		assertEquals(listOf(0, 1, 2), numbers)
+	}
+
+	@Test
+	fun nothingIsReturnedWhenSavingFails() = runTest {
+		// a payload that was returned but not saved would be sent, and its number used again later
+		val bob = newBob()
+		bob.aliceWritesFirst()
+		val crashing = bob.openApp { CrashingVault(it, allowedPuts = 0) }
+
+		assertFailsWith<IllegalStateException> { crashing.write("lost") }
+	}
+
+	@Test
+	fun sendingNeedsAConversation() = runTest {
+		val app = newBob().openApp()
+		assertFailsWith<IllegalStateException> { app.write("hello?") }
+	}
+
+	@Test
+	fun messagesSentAtTheSameTimeHaveDifferentNumbers() = runTest {
+		val bob = newBob()
+		val alice = bob.aliceWritesFirst()
+		val app = bob.openApp { SlowVault(it) }
+
+		val payloads = coroutineScope { List(10) { async { app.write("message $it") } }.awaitAll() }
+
+		assertEquals((0..9).toSet(), payloads.map { it.hdr.n }.toSet())
+		assertEquals(List(10) { "message $it" }, payloads.map { alice.readText(it) })
+	}
+
+	@Test
+	fun theSameMessageArrivingTwiceAtOnceIsReadOnlyOnce() = runTest {
+		val bob = newBob()
+		val message = bob.aliceWritesFirst().sendText("only once")
+		val app = bob.openApp { SlowVault(it) }
+
+		val texts = coroutineScope { List(2) { async { app.read(message) } }.awaitAll() }
+
+		assertEquals(listOf("only once"), texts.filterNotNull())
+	}
+
+	@Test
+	fun sendingAndReceivingAtTheSameTimeKeepsBothChanges() = runTest {
+		val bob = newBob()
+		val message = bob.aliceWritesFirst().sendText("are you there?")
+		val app = bob.openApp { SlowVault(it) }
+
+		coroutineScope {
+			launch { assertEquals(0, app.write("yes").hdr.n) }
+			launch { assertEquals("are you there?", app.read(message)) }
+		}
+
+		// the disk must know about both
+		assertEquals(1, bob.openApp().write("next").hdr.n, "the number 0 was already used")
+		assertNull(bob.openApp().read(message), "the message was already read")
 	}
 }
