@@ -6,15 +6,7 @@ import com.spiritfenix.veil.storage.vault.KeyVault
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.yield
 import kotlin.test.*
-
-/** Lets other coroutines run in the middle of every operation, like a real disk does. */
-private class SlowVault(private val vault: KeyVault) : KeyVault {
-	override suspend fun put(id: String, key: ByteArray) { yield(); vault.put(id, key) }
-	override suspend fun get(id: String): ByteArray? = vault.get(id).also { yield() }
-	override suspend fun destroy(id: String) { yield(); vault.destroy(id) }
-}
 
 /** The app "crashes" after [allowedPuts] writes. */
 private class CrashingVault(private val vault: KeyVault, private var allowedPuts: Int) : KeyVault {
@@ -29,7 +21,7 @@ private class CrashingVault(private val vault: KeyVault, private var allowedPuts
 /**
  * Step C6c, part 2: conversations are saved in the vault, one for each contact and device.
  * Each has a random id, and one encrypted entry (the index) says who each id belongs to.
- * [FakeDisk] is in KeyStoreTest.kt.
+ * [FakeDisk] is in KeyStoreTest.kt, [SlowVault] in ClientTestSupport.kt.
  */
 class ConversationStoreTest {
 

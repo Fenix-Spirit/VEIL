@@ -3,6 +3,8 @@ import com.spiritfenix.veil.client.OwnKeys
 import com.spiritfenix.veil.crypto.CipherSuites
 import com.spiritfenix.veil.protocol.Payload
 import com.spiritfenix.veil.protocol.restdtos.keys.FetchedKeyBundle
+import com.spiritfenix.veil.storage.vault.KeyVault
+import kotlinx.coroutines.yield
 import kotlin.test.assertNotNull
 
 /** Helpers shared by the client tests. */
@@ -27,3 +29,10 @@ internal fun OwnKeys.asFetchedBundle(handle: String = "bob@server"): FetchedKeyB
 internal suspend fun Conversation.sendText(text: String): Payload = encrypt(text.encodeToByteArray())
 
 internal suspend fun Conversation.readText(payload: Payload): String = decrypt(payload).decodeToString()
+
+/** Lets other coroutines run in the middle of every operation, like a real disk does. */
+internal class SlowVault(private val vault: KeyVault) : KeyVault {
+	override suspend fun put(id: String, key: ByteArray) { yield(); vault.put(id, key) }
+	override suspend fun get(id: String): ByteArray? = vault.get(id).also { yield() }
+	override suspend fun destroy(id: String) { yield(); vault.destroy(id) }
+}

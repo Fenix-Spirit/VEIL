@@ -31,6 +31,19 @@ internal class OwnKeys(
 		)
 	}
 
+	fun withoutOneTimePrekey(id: Int): OwnKeys {
+		return OwnKeys(
+			suiteId = suiteId,
+			signing = signing,
+			agreement = agreement,
+			agreementSignature = agreementSignature,
+			signedPrekeyId = signedPrekeyId,
+			signedPrekey = signedPrekey,
+			signedPrekeySignature = signedPrekeySignature,
+			oneTimePrekeys = oneTimePrekeys - id
+		)
+	}
+
 	companion object {
 		suspend fun generate(suite: CipherSuite, oneTimePrekeyCount: Int = 100): OwnKeys {
 			val signing = suite.signer.generateKeyPair()

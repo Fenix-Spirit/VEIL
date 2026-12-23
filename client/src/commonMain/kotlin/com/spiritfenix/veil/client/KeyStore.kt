@@ -3,6 +3,8 @@ package com.spiritfenix.veil.client
 import com.spiritfenix.veil.crypto.KeyPair
 import com.spiritfenix.veil.protocol.ProtocolJson
 import com.spiritfenix.veil.storage.vault.KeyVault
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 
 private const val SAVE_FORMAT_VERSION = 1
@@ -56,11 +58,25 @@ private fun OwnKeys.toSaved() = SavedOwnKeys(
 )
 
 internal class KeyStore(private val vault: KeyVault) {
-	suspend fun saveOwnKeys(keys: OwnKeys) {
-		vault.put(OWN_KEYS_ID, ProtocolJson.encodeToString(keys.toSaved()).encodeToByteArray())
+	private val mutex = Mutex()
+
+	suspend fun saveOwnKeys(keys: OwnKeys) = mutex.withLock {
+		write(keys)
 	}
 
-	suspend fun loadOwnKeys(): OwnKeys? {
+	suspend fun loadOwnKeys(): OwnKeys? = mutex.withLock {
+		read()
+	}
+
+	suspend fun deleteOneTimePrekey(id: Int) = mutex.withLock {
+		val keys = read() ?: return@withLock
+		write(keys.withoutOneTimePrekey(id))
+	}
+
+	private suspend fun write(keys: OwnKeys) {
+		vault.put(OWN_KEYS_ID, ProtocolJson.encodeToString(keys.toSaved()).encodeToByteArray())
+	}
+	private suspend fun read(): OwnKeys? {
 		val bytes = vault.get(OWN_KEYS_ID) ?: return null
 		val keys = ProtocolJson.decodeFromString(SavedOwnKeys.serializer(), bytes.decodeToString())
 		check(keys.v == SAVE_FORMAT_VERSION) { "Unsupported key format: ${keys.v}" }
