@@ -8,7 +8,15 @@ import dev.whyoleg.cryptography.algorithms.SHA256
 sealed class RatchetError(message: String) : Exception(message) {
 	class Replay(val counter: Int) : RatchetError("Replay or old counter: $counter")
 	class Gap(val expected: Int, val got: Int) : RatchetError("Gap: expected $expected, got $got")
+	class TooFarAhead(val counter: Int) : RatchetError("Too far ahead: $counter")
 }
+internal suspend fun derive(input: ByteArray, info: String): ByteArray =
+	CryptographyProvider.Default.get(HKDF).secretDerivation(
+		digest = SHA256,
+		outputSize = 256.bits,
+		salt = ByteArray(32),
+		info = info.encodeToByteArray(),
+	).deriveSecretToByteArray(input)
 
 class HashRatchet(initialChainKey: ByteArray) {
 	private var chainKey = initialChainKey.copyOf()
@@ -31,12 +39,4 @@ class HashRatchet(initialChainKey: ByteArray) {
 		if (received > counter) throw RatchetError.Gap(counter, received)
 		return next()
 	}
-
-	private suspend fun derive(input: ByteArray, info: String): ByteArray =
-		CryptographyProvider.Default.get(HKDF).secretDerivation(
-			digest = SHA256,
-			outputSize = 256.bits,
-			salt = ByteArray(32),
-			info = info.encodeToByteArray(),
-		).deriveSecretToByteArray(input)
 }
