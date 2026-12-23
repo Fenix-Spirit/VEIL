@@ -11,7 +11,6 @@ kotlin {
 		withHostTest {}
 	}
 	jvm()
-	@OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
 	wasmJs {
 		browser {
 			testTask {
