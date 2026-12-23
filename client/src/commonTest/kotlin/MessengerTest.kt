@@ -40,8 +40,9 @@ private suspend fun newBob(): BobsDevice {
 	return bob
 }
 
-private suspend fun Messenger.read(payload: Payload, from: String = ALICE, ephemeral: Boolean = false): String =
-	receive(from, payload, ephemeral).decodeToString()
+/** Null when the message was already read before. */
+private suspend fun Messenger.read(payload: Payload, from: String = ALICE, ephemeral: Boolean = false): String? =
+	receive(from, payload, ephemeral)?.decodeToString()
 
 /**
  * Step C7a: one received message, in the right order: decrypt, save the conversation, delete the prekey.
@@ -208,7 +209,7 @@ class MessengerTest {
 		bob.crashBeforeDeletingThePrekey(first)
 
 		// its key was already used, so it can't be read twice
-		assertFailsWith<RatchetError.Replay> { bob.openApp().read(first) }
+		assertNull(bob.openApp().read(first))
 
 		assertEquals(setOf(2, 3), bob.savedPrekeyIds())
 	}
@@ -219,5 +220,48 @@ class MessengerTest {
 		assertFailsWith<IllegalStateException> { crashing.read(message) }
 		assertNotNull(savedConversation(), "the conversation was saved before the crash")
 		assertEquals(setOf(1, 2, 3), savedPrekeyIds(), "the prekey was not deleted yet")
+	}
+
+	// ---- step C7c: the server delivers a message again, because the ack never arrived
+
+	@Test
+	fun aMessageThatWasAlreadyReadAnswersNull() = runTest {
+		val bob = newBob()
+		val alice = Conversation.start(newOwnKeys(), bob.keys.asFetchedBundle())
+		val first = alice.sendText("one")
+		assertEquals("one", bob.openApp().read(first))
+
+		// this vault fails at the first write: a repeated message has nothing to save
+		assertNull(bob.openApp { CrashingVault(it, allowedPuts = 0) }.read(first))
+
+		assertEquals("two", bob.openApp().read(alice.sendText("two")), "the conversation goes on")
+	}
+
+	@Test
+	fun aLateMessageIsReadOnceAndThenAnswersNull() = runTest {
+		val bob = newBob()
+		val alice = Conversation.start(newOwnKeys(), bob.keys.asFetchedBundle())
+		val (one, two, three) = List(3) { alice.sendText("message ${it + 1}") }
+		assertEquals("message 1", bob.openApp().read(one))
+		assertEquals("message 3", bob.openApp().read(three))
+
+		// late is not the same as repeated
+		assertEquals("message 2", bob.openApp().read(two))
+		assertNull(bob.openApp().read(two))
+	}
+
+	@Test
+	fun otherProblemsAreNotHidden() = runTest {
+		val bob = newBob()
+		val alice = Conversation.start(newOwnKeys(), bob.keys.asFetchedBundle())
+		assertEquals("one", bob.openApp().read(alice.sendText("one")))
+
+		val next = alice.sendText("two")
+		val forged = next.copy(ct = (if (next.ct.first() == 'A') "B" else "A") + next.ct.drop(1))
+		assertFailsWith<DecryptionFailed> { bob.openApp().read(forged) }
+		val tooFar = next.copy(hdr = next.hdr.copy(n = 5000))
+		assertFailsWith<RatchetError.TooFarAhead> { bob.openApp().read(tooFar) }
+
+		assertEquals("two", bob.openApp().read(next), "the real message still works")
 	}
 }
