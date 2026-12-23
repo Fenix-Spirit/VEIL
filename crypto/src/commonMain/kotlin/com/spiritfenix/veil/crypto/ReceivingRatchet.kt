@@ -1,6 +1,6 @@
 package com.spiritfenix.veil.crypto
 
-class ReceivingRatchet(initialChainKey: ByteArray, private val maxSkip: Int = 1000) {
+class ReceivingRatchet(initialChainKey: ByteArray, private val maxSkip: Int = 1000, private val kdf: Kdf = HkdfSha256) {
 	private var chainKey = initialChainKey.copyOf()
 	private var expected = 0
 	private val skipped = LinkedHashMap<Int, ByteArray>()
@@ -21,11 +21,11 @@ class ReceivingRatchet(initialChainKey: ByteArray, private val maxSkip: Int = 10
 		var chain = chainKey
 		val newlySkipped = mutableMapOf<Int, ByteArray>()
 		for (i in expected until counter) {
-			newlySkipped[i] = derive(chain, "msg")
-			chain = derive(chain, "chain")
+			newlySkipped[i] = kdf.derive(chain, "msg")
+			chain = kdf.derive(chain, "chain")
 		}
-		val messageKey = derive(chain,"msg")
-		val nextChain = derive(chain,"chain")
+		val messageKey = kdf.derive(chain,"msg")
+		val nextChain = kdf.derive(chain,"chain")
 
 		val result = decrypt(messageKey)
 		chainKey = nextChain
