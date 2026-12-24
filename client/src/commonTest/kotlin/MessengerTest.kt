@@ -5,6 +5,7 @@ import com.spiritfenix.veil.client.Messenger
 import com.spiritfenix.veil.client.ONLY_DEVICE
 import com.spiritfenix.veil.client.OwnKeys
 import com.spiritfenix.veil.client.SavedConversation
+import com.spiritfenix.veil.client.toBase64
 import com.spiritfenix.veil.crypto.DecryptionFailed
 import com.spiritfenix.veil.crypto.HandshakeFailed
 import com.spiritfenix.veil.crypto.RatchetError
@@ -431,5 +432,80 @@ class MessengerTest {
 		assertFailsWith<HandshakeFailed> { alice.openApp().start(BOB, forged) }
 
 		assertNull(alice.savedConversation(BOB))
+	}
+
+	// ---- step C7f, part 2: Alice and Bob write to each other for the first time at the same moment
+
+	/** Each one started a conversation. Alice has the smaller signing key, so hers comes first alphabetically. */
+	private suspend fun bothStart(): Pair<TestDevice, TestDevice> {
+		val (alice, bob) = listOf(newDevice(), newDevice()).sortedBy { it.keys.signing.publicKey.toBase64() }
+		alice.openApp().start(BOB, bob.keys.asFetchedBundle())
+		bob.openApp().start(ALICE, alice.keys.asFetchedBundle())
+		return alice to bob
+	}
+
+	@Test
+	fun bothFirstMessagesAreRead() = runTest {
+		val (alice, bob) = bothStart()
+		val fromAlice = alice.openApp().write("I am Alice", to = BOB)
+		val fromBob = bob.openApp().write("I am Bob", to = ALICE)
+
+		assertEquals("I am Alice", bob.openApp().read(fromAlice, from = ALICE))
+		assertEquals("I am Bob", alice.openApp().read(fromBob, from = BOB))
+
+		assertNull(bob.openApp().read(fromAlice, from = ALICE), "it was already read")
+		assertNull(alice.openApp().read(fromBob, from = BOB), "it was already read")
+	}
+
+	@Test
+	fun bothAppsChooseTheSameConversation() = runTest {
+		val (alice, bob) = bothStart()
+		val fromAlice = alice.openApp().write("I am Alice", to = BOB)
+		val fromBob = bob.openApp().write("I am Bob", to = ALICE)
+		assertEquals("I am Alice", bob.openApp().read(fromAlice, from = ALICE))
+		assertEquals("I am Bob", alice.openApp().read(fromBob, from = BOB))
+
+		repeat(2) {
+			assertEquals("a$it", bob.openApp().read(alice.openApp().write("a$it", to = BOB), from = ALICE))
+			assertEquals("b$it", alice.openApp().read(bob.openApp().write("b$it", to = ALICE), from = BOB))
+		}
+
+		// the handshake is sent until the first reply in the same conversation
+		val message = "if this has a handshake, they are using different conversations"
+		assertNull(alice.openApp().write("done", to = BOB).hdr.start, message)
+		assertNull(bob.openApp().write("done", to = ALICE).hdr.start, message)
+	}
+
+	@Test
+	fun messagesOnTheWayCanStillBeRead() = runTest {
+		val (alice, bob) = bothStart()
+		val a = List(2) { alice.openApp().write("a$it", to = BOB) }
+		val b = List(2) { bob.openApp().write("b$it", to = ALICE) }
+
+		// Bob knows about both conversations now, Alice does not yet
+		assertEquals("a0", bob.openApp().read(a[0], from = ALICE))
+		val reply = bob.openApp().write("reply", to = ALICE)
+		val a2 = alice.openApp().write("a2", to = BOB)
+
+		assertEquals("reply", alice.openApp().read(reply, from = BOB))
+		for (n in 0..1) assertEquals("b$n", alice.openApp().read(b[n], from = BOB))
+		assertEquals("a1", bob.openApp().read(a[1], from = ALICE))
+		assertEquals("a2", bob.openApp().read(a2, from = ALICE))
+	}
+
+	@Test
+	fun theServerCannotPretendToBeAKnownContact() = runTest {
+		val alice = newDevice()
+		val bob = newBob()
+		alice.openApp().start(BOB, bob.keys.asFetchedBundle())
+		val fromAlice = alice.openApp().write("hi Bob", to = BOB)
+
+		// the server makes its own keys and says that the message is from Bob
+		val fake = Conversation.start(newOwnKeys(), alice.keys.asFetchedBundle()).sendText("I am Bob")
+		assertFailsWith<HandshakeFailed> { alice.openApp().read(fake, from = BOB) }
+
+		assertEquals(setOf(1, 2, 3), alice.savedPrekeyIds(), "nothing may be deleted")
+		assertEquals("hi Bob", bob.openApp().read(fromAlice))
+		assertEquals("hi Alice", alice.openApp().read(bob.openApp().write("hi Alice"), from = BOB))
 	}
 }

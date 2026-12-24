@@ -22,11 +22,20 @@ internal class UnsupportedMessage : Exception("Needs a newer version of the app"
 internal class Conversation private constructor(
 	private val suite: CipherSuite,
 	private val session: Session,
-	private val identities: String,
+	val identities: String,
 	private var start: SessionStart?,
 	val usedPrekeyId: Int?,
-	val startedByMe: Boolean
+	val startedByMe: Boolean,
 ) {
+	val contactIdentity: String
+		get() {
+			val identities = identities.split("|")
+			return if (startedByMe)
+				identities[2] + "|" + identities[3]
+			else
+				identities[0] + "|" + identities[1]
+		}
+
 	private fun associatedData(suiteId: Int, start: SessionStart?): ByteArray =
 		listOf(identities, MESSAGE_FORMAT_VERSION, suiteId, start?.ik, start?.sk, start?.sig, start?.ek, start?.spk, start?.opk)
 			.joinToString("|").encodeToByteArray()
