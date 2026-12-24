@@ -1,6 +1,5 @@
 import com.spiritfenix.veil.client.RequestFailed
 import com.spiritfenix.veil.client.ServerApi
-import com.spiritfenix.veil.client.veilHttpClient
 import com.spiritfenix.veil.protocol.ProtocolJson
 import com.spiritfenix.veil.protocol.restdtos.keys.FetchedKeyBundle
 import io.ktor.client.engine.mock.MockEngine
@@ -19,7 +18,7 @@ import kotlin.test.assertNull
 class ServerApiKeysTest {
 	private val json = headersOf(HttpHeaders.ContentType, "application/json")
 
-	private fun apiWith(engine: MockEngine) = ServerApi(veilHttpClient("http://veil.test:8080", engine))
+	private fun apiWith(engine: MockEngine) = ServerApi("http://veil.test:8080", engine)
 
 	@Test
 	fun aKnownContactGivesTheirBundle() = runTest {

@@ -1,7 +1,6 @@
 import com.spiritfenix.veil.client.RegisterResult
 import com.spiritfenix.veil.client.RequestFailed
 import com.spiritfenix.veil.client.ServerApi
-import com.spiritfenix.veil.client.veilHttpClient
 import com.spiritfenix.veil.protocol.ProtocolJson
 import com.spiritfenix.veil.protocol.restdtos.auth.AuthResponse
 import com.spiritfenix.veil.protocol.restdtos.auth.RegisterRequest
@@ -30,7 +29,7 @@ class ServerApiRegisterTest {
 	private val json = headersOf(HttpHeaders.ContentType, "application/json")
 	private val session = AuthResponse("rodrigo@server", "d1", "access", "refresh", 1800)
 
-	private fun apiWith(engine: MockEngine) = ServerApi(veilHttpClient("http://veil.test:8080", engine))
+	private fun apiWith(engine: MockEngine) = ServerApi("http://veil.test:8080", engine)
 
 	private suspend fun newRequest() = RegisterRequest(
 		username = "rodrigo",

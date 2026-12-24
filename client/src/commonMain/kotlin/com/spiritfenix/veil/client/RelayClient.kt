@@ -50,7 +50,7 @@ internal class RelayClient(
 					is MessageDeliver -> deliver(frame)
 					is MessageAccepted -> waiting.value[frame.id]?.complete(true)
 					is ErrorFrame -> waiting.value[frame.id]?.complete(false)
-					is AuthOk, is MessageExpired -> return
+					is AuthOk, is MessageExpired -> {}
 				}
 			}
 		} finally {

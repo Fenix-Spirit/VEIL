@@ -5,6 +5,8 @@ import com.spiritfenix.veil.protocol.restdtos.auth.RegisterRequest
 import com.spiritfenix.veil.protocol.restdtos.keys.FetchedKeyBundle
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.engine.HttpClientEngine
+import io.ktor.client.plugins.websocket.webSocketSession
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
 import io.ktor.client.request.post
@@ -18,6 +20,9 @@ import io.ktor.http.HttpStatusCode.Companion.OK
 import io.ktor.http.appendPathSegments
 import io.ktor.http.contentType
 import io.ktor.utils.io.CancellationException
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.seconds
 
 internal sealed interface RegisterResult {
 	data class Registered(val session: AuthResponse) : RegisterResult
@@ -25,7 +30,8 @@ internal sealed interface RegisterResult {
 }
 internal class RequestFailed(val status: Int? = null) : Exception("Request failed (status $status)")
 
-internal class ServerApi(private val client: HttpClient) {
+internal class ServerApi(private val serverUrl: String, engine: HttpClientEngine) {
+	private val client = veilHttpClient(serverUrl, engine)
 	private suspend fun <T> request(block: suspend () -> T): T {
 		try {
 			return block()
@@ -60,5 +66,22 @@ internal class ServerApi(private val client: HttpClient) {
 			NotFound -> null
 			else -> throw RequestFailed(response.status.value)
 		}
+	}
+
+	suspend fun openRelay(accessToken: String): RelayConnection = request {
+		withTimeoutOrNull(10.seconds) {
+			val session = client.webSocketSession(serverUrl.replaceFirst("http", "ws")) {
+				url { appendPathSegments("ws") }
+			}
+			try {
+				val relayCon = RelayConnection(session)
+				relayCon.authenticate(accessToken)
+				return@withTimeoutOrNull relayCon
+			} catch (e: Throwable) {
+				session.cancel()
+				throw e
+			}
+		} ?: throw RequestFailed()
+
 	}
 }

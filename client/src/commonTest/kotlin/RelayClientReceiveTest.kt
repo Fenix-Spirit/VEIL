@@ -7,6 +7,7 @@ import com.spiritfenix.veil.protocol.Ack
 import com.spiritfenix.veil.protocol.ClientFrame
 import com.spiritfenix.veil.protocol.MessageAccepted
 import com.spiritfenix.veil.protocol.MessageDeliver
+import com.spiritfenix.veil.protocol.MessageExpired
 import com.spiritfenix.veil.protocol.Payload
 import com.spiritfenix.veil.protocol.ProtocolJson
 import com.spiritfenix.veil.storage.vault.KeyVault
@@ -155,6 +156,19 @@ class RelayClientReceiveTest {
 
 		assertEquals(emptyList(), shown)
 		assertEquals(emptyList(), sentFrames())
+	}
+
+	@Test
+	fun anExpiredMessageDoesNotStopTheLoop() = runTest {
+		// The server sends this during its hourly cleanup, in the middle of a normal connection
+		val bob = newOwnKeys()
+		session.serverSends(MessageExpired("an old message"))
+		session.serverSends(bob.aliceStarts().sendText("hi Bob").delivered("m1"))
+		session.incoming.close()
+
+		clientOf(bob).run()
+
+		assertEquals(listOf("hi Bob"), shown.map { it.text() })
 	}
 
 	@Test
