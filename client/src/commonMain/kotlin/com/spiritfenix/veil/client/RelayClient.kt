@@ -1,13 +1,41 @@
 package com.spiritfenix.veil.client
 
 import com.spiritfenix.veil.protocol.Ack
+import com.spiritfenix.veil.protocol.AuthOk
+import com.spiritfenix.veil.protocol.ErrorFrame
+import com.spiritfenix.veil.protocol.MessageAccepted
 import com.spiritfenix.veil.protocol.MessageDeliver
+import com.spiritfenix.veil.protocol.MessageExpired
+import com.spiritfenix.veil.protocol.SendMessage
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 internal class RelayClient(
 	private val connection: RelayConnection,
 	private val messenger: Messenger,
+	private val answerTimeout: Duration = 10.seconds,
 	private val onIncoming: suspend (MessageDeliver, Incoming) -> Unit,
 ) {
+	private val waiting = MutableStateFlow<Map<String, CompletableDeferred<Boolean>>>(emptyMap())
+
+	suspend fun send(message: SendMessage) {
+		val answer = CompletableDeferred<Boolean>()
+		waiting.update { it + (message.id to answer) }
+		try {
+			connection.send(message)
+			val result = withTimeoutOrNull(answerTimeout) {
+				answer.await()
+			}
+			if (result != true) throw RequestFailed()
+		} finally {
+			waiting.update { it - message.id }
+		}
+	}
+
 	private suspend fun deliver(delivery: MessageDeliver) {
 		val incoming = messenger.open(delivery)
 		if (incoming !is Incoming.AlreadyRead)
@@ -15,9 +43,18 @@ internal class RelayClient(
 		if (incoming !is Incoming.NeedsUpdate && !delivery.ephemeral) connection.send(Ack(delivery.id))
 	}
 	suspend fun run() {
-		while (true) {
-			val delivery = connection.receive() ?: return
-			if (delivery is MessageDeliver) deliver(delivery)
+		try {
+			while (true) {
+				val frame = connection.receive() ?: return
+				when (frame) {
+					is MessageDeliver -> deliver(frame)
+					is MessageAccepted -> waiting.value[frame.id]?.complete(true)
+					is ErrorFrame -> waiting.value[frame.id]?.complete(false)
+					is AuthOk, is MessageExpired -> return
+				}
+			}
+		} finally {
+			waiting.value.forEach { it.value.complete(false) }
 		}
 	}
 }

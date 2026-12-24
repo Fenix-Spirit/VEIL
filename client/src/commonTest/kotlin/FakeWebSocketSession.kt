@@ -10,7 +10,7 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 
 /** A WebSocket without a network: two channels, and the test plays the server on the other end of them. */
-internal class FakeWebSocketSession(
+internal open class FakeWebSocketSession(
 	override val incoming: Channel<Frame> = Channel(Channel.UNLIMITED),
 	override val outgoing: Channel<Frame> = Channel(Channel.UNLIMITED),
 ) : WebSocketSession {
