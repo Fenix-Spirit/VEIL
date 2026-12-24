@@ -18,10 +18,11 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.*
 
 private const val ALICE = "alice@server"
+private const val BOB = "bob@server"
 private const val CAROL = "carol@server"
 
-/** Bob's device. Only [disk] survives a restart; [keys] are the ones he registered with. */
-private class BobsDevice(val keys: OwnKeys) {
+/** One person's device. Only [disk] survives a restart; [keys] are the ones it registered with. */
+private class TestDevice(val keys: OwnKeys) {
 	val disk = FakeDisk()
 
 	/** Every call is like closing the app and opening it again. */
@@ -37,12 +38,14 @@ private class BobsDevice(val keys: OwnKeys) {
 		ConversationStore(disk.openVault()).load(contact, ONLY_DEVICE)
 }
 
-/** Bob has the one-time prekeys 1, 2 and 3. */
-private suspend fun newBob(): BobsDevice {
-	val bob = BobsDevice(newOwnKeys(oneTimePrekeyCount = 3))
-	KeyStore(bob.disk.openVault()).saveOwnKeys(bob.keys)
-	return bob
+/** A registered device with the one-time prekeys 1, 2 and 3. */
+private suspend fun newDevice(): TestDevice {
+	val device = TestDevice(newOwnKeys(oneTimePrekeyCount = 3))
+	KeyStore(device.disk.openVault()).saveOwnKeys(device.keys)
+	return device
 }
+
+private suspend fun newBob(): TestDevice = newDevice()
 
 /** Null when the message was already read before. */
 private suspend fun Messenger.read(payload: Payload, from: String = ALICE, ephemeral: Boolean = false): String? =
@@ -221,7 +224,7 @@ class MessengerTest {
 	}
 
 	/** Two writes save the conversation (itself and the index). The third one would delete the prekey. */
-	private suspend fun BobsDevice.crashBeforeDeletingThePrekey(message: Payload) {
+	private suspend fun TestDevice.crashBeforeDeletingThePrekey(message: Payload) {
 		val crashing = openApp { CrashingVault(it, allowedPuts = 2) }
 		assertFailsWith<IllegalStateException> { crashing.read(message) }
 		assertNotNull(savedConversation(), "the conversation was saved before the crash")
@@ -275,7 +278,7 @@ class MessengerTest {
 	// [SlowVault] lets other coroutines run in the middle of every read and write
 
 	/** Alice wrote first and Bob read it, so Bob has a saved conversation. */
-	private suspend fun BobsDevice.aliceWritesFirst(): Conversation {
+	private suspend fun TestDevice.aliceWritesFirst(): Conversation {
 		val alice = Conversation.start(newOwnKeys(), keys.asFetchedBundle())
 		assertEquals("hi Bob", openApp().read(alice.sendText("hi Bob")))
 		return alice
@@ -355,5 +358,77 @@ class MessengerTest {
 		// the disk must know about both
 		assertEquals(1, bob.openApp().write("next").hdr.n, "the number 0 was already used")
 		assertNull(bob.openApp().read(message), "the message was already read")
+	}
+
+	// ---- step C7e: writing to somebody for the first time
+
+	@Test
+	fun aliceStartsAConversationAndBobAnswers() = runTest {
+		val alice = newDevice()
+		val bob = newBob()
+
+		alice.openApp().start(BOB, bob.keys.asFetchedBundle())
+
+		assertEquals("hi Bob", bob.openApp().read(alice.openApp().write("hi Bob", to = BOB)))
+		assertEquals("hi Alice", alice.openApp().read(bob.openApp().write("hi Alice"), from = BOB))
+		val afterTheReply = alice.openApp().write("how are you?", to = BOB)
+		assertNull(afterTheReply.hdr.start, "the handshake is only sent until the first reply")
+		assertEquals("how are you?", bob.openApp().read(afterTheReply))
+	}
+
+	@Test
+	fun startKeepsAConversationThatAlreadyExists() = runTest {
+		// Bob's first message arrives while Alice is still fetching his key bundle
+		val alice = newDevice()
+		val bob = newBob()
+		bob.openApp().start(ALICE, alice.keys.asFetchedBundle())
+		assertEquals("I was faster", alice.openApp().read(bob.openApp().write("I was faster"), from = BOB))
+
+		alice.openApp().start(BOB, bob.keys.asFetchedBundle())
+
+		assertEquals("still here?", alice.openApp().read(bob.openApp().write("still here?"), from = BOB))
+		assertEquals("yes", bob.openApp().read(alice.openApp().write("yes", to = BOB)))
+	}
+
+	@Test
+	fun startingTwiceKeepsTheFirstConversation() = runTest {
+		// for example, two quick clicks on the same button
+		val alice = newDevice()
+		val bob = newBob()
+		alice.openApp().start(BOB, bob.keys.asFetchedBundle())
+		alice.openApp().start(BOB, bob.keys.withoutOneTimePrekey(1).asFetchedBundle())
+
+		val first = alice.openApp().write("hi", to = BOB)
+
+		assertEquals(1, assertNotNull(first.hdr.start).opk)
+		assertEquals("hi", bob.openApp().read(first))
+	}
+
+	@Test
+	fun startWaitsForAMessageThatIsBeingReceived() = runTest {
+		val alice = newDevice()
+		val bob = newBob()
+		bob.openApp().start(ALICE, alice.keys.asFetchedBundle())
+		val fromBob = bob.openApp().write("one")
+		val app = alice.openApp { SlowVault(it) }
+
+		coroutineScope {
+			launch { assertEquals("one", app.read(fromBob, from = BOB)) }
+			launch { app.start(BOB, bob.keys.asFetchedBundle()) }
+		}
+
+		assertEquals("two", alice.openApp().read(bob.openApp().write("two"), from = BOB))
+	}
+
+	@Test
+	fun aBundleWithAWrongSignatureSavesNothing() = runTest {
+		val alice = newDevice()
+		val bundle = newBob().keys.asFetchedBundle()
+		val somebodyElse = newOwnKeys().asFetchedBundle()
+		val forged = bundle.copy(identityAgreementSignature = somebodyElse.identityAgreementSignature)
+
+		assertFailsWith<HandshakeFailed> { alice.openApp().start(BOB, forged) }
+
+		assertNull(alice.savedConversation(BOB))
 	}
 }
