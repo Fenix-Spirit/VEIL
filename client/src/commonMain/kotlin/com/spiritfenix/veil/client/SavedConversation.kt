@@ -26,5 +26,6 @@ internal class SavedConversation(
 	val start: SessionStart?,
 	val sending: Map<Channel, SavedSending>,
 	val receiving: Map<Channel, SavedReceiving>,
-	val usedPrekeyId: Int? = null
+	val usedPrekeyId: Int? = null,
+	val startedByMe: Boolean
 )

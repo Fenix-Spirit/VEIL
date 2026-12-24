@@ -24,7 +24,8 @@ internal class Conversation private constructor(
 	private val session: Session,
 	private val identities: String,
 	private var start: SessionStart?,
-	val usedPrekeyId: Int?
+	val usedPrekeyId: Int?,
+	val startedByMe: Boolean
 ) {
 	private fun associatedData(suiteId: Int, start: SessionStart?): ByteArray =
 		listOf(identities, MESSAGE_FORMAT_VERSION, suiteId, start?.ik, start?.sk, start?.sig, start?.ek, start?.spk, start?.opk)
@@ -60,7 +61,8 @@ internal class Conversation private constructor(
 			start = start,
 			sending = state.sending.mapValues { it.value.toSaved() },
 			receiving = state.receiving.mapValues { it.value.toSaved() },
-			usedPrekeyId = usedPrekeyId
+			usedPrekeyId = usedPrekeyId,
+			startedByMe = startedByMe
 		)
 	}
 
@@ -72,7 +74,7 @@ internal class Conversation private constructor(
 				sending = saved.sending.mapValues { it.value.toState() },
 				receiving = saved.receiving.mapValues { it.value.toState() },
 			)
-			return Conversation(suite, Session.restore(suite, state), saved.identities, saved.start, saved.usedPrekeyId)
+			return Conversation(suite, Session.restore(suite, state), saved.identities, saved.start, saved.usedPrekeyId, saved.startedByMe)
 		}
 
 		private fun identities(initiatorSigning: String, initiatorAgreement: String, responderSigning: String, responderAgreement: String) =
@@ -102,7 +104,7 @@ internal class Conversation private constructor(
 				opk = theirs.oneTimePrekey?.id,
 			)
 			val identities = identities(start.sk, start.ik, theirs.identitySigningKey, theirs.identityAgreementKey)
-			return Conversation(suite, Session.create(suite, handshake.secret, isInitiator = true), identities, start, null)
+			return Conversation(suite, Session.create(suite, handshake.secret, isInitiator = true), identities, start, null, true)
 		}
 
 		suspend fun answer(mine: OwnKeys, header: PayloadHeader): Conversation {
@@ -128,7 +130,8 @@ internal class Conversation private constructor(
 				Session.create(suite, secret, isInitiator = false),
 				identities(start.sk, start.ik, mine.signing.publicKey.toBase64(), mine.agreement.publicKey.toBase64()),
 				null,
-				start.opk
+				start.opk,
+				false
 			)
 		}
 	}

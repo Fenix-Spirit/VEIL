@@ -35,7 +35,7 @@ private class TestDevice(val keys: OwnKeys) {
 		assertNotNull(KeyStore(disk.openVault()).loadOwnKeys()).oneTimePrekeys.keys
 
 	suspend fun savedConversation(contact: String = ALICE): Conversation? =
-		ConversationStore(disk.openVault()).load(contact, ONLY_DEVICE)
+		ConversationStore(disk.openVault()).loadAll(contact, ONLY_DEVICE).singleOrNull()
 }
 
 /** A registered device with the one-time prekeys 1, 2 and 3. */
@@ -193,6 +193,7 @@ class MessengerTest {
 				start = assertNotNull(saved.start).copy(opk = 3),
 				sending = saved.sending,
 				receiving = saved.receiving,
+				startedByMe = saved.startedByMe,
 			)
 		)
 		assertEquals("trust me", bob.openApp().read(lyingAlice.sendText("trust me")))

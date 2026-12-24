@@ -19,7 +19,7 @@ class ConversationStoreTest {
 	@Test
 	fun anUnknownContactHasNoConversation() = runTest {
 		val store = ConversationStore(FakeDisk().openVault())
-		assertNull(store.load("bob@server", "phone"))
+		assertNull(store.loadAll("bob@server", "phone").singleOrNull())
 		assertEquals(emptyList(), store.list())
 	}
 
@@ -33,7 +33,7 @@ class ConversationStoreTest {
 		assertEquals("hi Bob", bob.readText(first))
 		ConversationStore(disk.openVault()).save("bob@server", "phone", alice)
 
-		val restored = assertNotNull(ConversationStore(disk.openVault()).load("bob@server", "phone"))
+		val restored = assertNotNull(ConversationStore(disk.openVault()).loadAll("bob@server", "phone").singleOrNull())
 
 		assertEquals("still here", bob.readText(restored.sendText("still here")))
 		assertEquals("me too", restored.readText(bob.sendText("me too")))
@@ -49,7 +49,7 @@ class ConversationStoreTest {
 		repeat(3) { alice.sendText("m$it") }
 		store.save("bob@server", "phone", alice)
 
-		assertEquals(3, assertNotNull(store.load("bob@server", "phone")).sendText("m3").hdr.n)
+		assertEquals(3, assertNotNull(store.loadAll("bob@server", "phone").singleOrNull()).sendText("m3").hdr.n)
 		assertEquals(1, store.list().size)
 		assertEquals(filesAfterTheFirstSave, disk.files.size, "the same conversation keeps its id")
 	}
@@ -65,10 +65,10 @@ class ConversationStoreTest {
 		}
 
 		for ((number, owner) in owners.withIndex()) {
-			val loaded = assertNotNull(store.load(owner.first, owner.second), "$owner")
+			val loaded = assertNotNull(store.loadAll(owner.first, owner.second).singleOrNull(), "$owner")
 			assertEquals(number, loaded.sendText("m").hdr.n, "$owner")
 		}
-		assertNull(store.load("carol@server", "laptop"))
+		assertNull(store.loadAll("carol@server", "laptop").singleOrNull())
 		assertEquals(owners.toSet(), store.list().map { it.contact to it.device }.toSet())
 	}
 
@@ -101,7 +101,7 @@ class ConversationStoreTest {
 
 		val afterRestart = ConversationStore(disk.openVault())
 		assertEquals(emptyList(), afterRestart.list())
-		assertNull(afterRestart.load("bob@server", "phone"))
+		assertNull(afterRestart.loadAll("bob@server", "phone").singleOrNull())
 	}
 
 	@Test
@@ -114,5 +114,45 @@ class ConversationStoreTest {
 		vault.put(CONVERSATION_INDEX_ID, text.replace("\"v\":1", "\"v\":2").encodeToByteArray())
 
 		assertFailsWith<IllegalStateException> { store.list() }
+	}
+
+	// ---- step C7f, part 1: two conversations with the same contact, when both people wrote first
+
+	@Test
+	fun theConversationEachPersonStartedIsKept() = runTest {
+		// Bob's device
+		val disk = FakeDisk()
+		val aliceKeys = newOwnKeys()
+		val bobKeys = newOwnKeys()
+		val fromAlice = Conversation.start(aliceKeys, bobKeys.asFetchedBundle()).sendText("hi Bob")
+		val store = ConversationStore(disk.openVault())
+		store.save("alice@server", "phone", Conversation.start(bobKeys, aliceKeys.asFetchedBundle()))
+		store.save("alice@server", "phone", Conversation.answer(bobKeys, fromAlice.hdr))
+
+		val loaded = ConversationStore(disk.openVault()).loadAll("alice@server", "phone")
+
+		assertEquals(2, loaded.size)
+		assertEquals("hi Bob", loaded.single { !it.startedByMe }.readText(fromAlice))
+		val fromBob = loaded.single { it.startedByMe }.sendText("hi Alice")
+		assertEquals("hi Alice", Conversation.answer(aliceKeys, fromBob.hdr).readText(fromBob))
+	}
+
+	@Test
+	fun savingOneOfThemDoesNotChangeTheOther() = runTest {
+		val aliceKeys = newOwnKeys()
+		val bobKeys = newOwnKeys()
+		val fromAlice = Conversation.start(aliceKeys, bobKeys.asFetchedBundle()).sendText("hi Bob")
+		val store = ConversationStore(FakeDisk().openVault())
+		val started = Conversation.start(bobKeys, aliceKeys.asFetchedBundle())
+		store.save("alice@server", "phone", started)
+		store.save("alice@server", "phone", Conversation.answer(bobKeys, fromAlice.hdr))
+
+		repeat(3) { started.sendText("m$it") }
+		store.save("alice@server", "phone", started)
+
+		val loaded = store.loadAll("alice@server", "phone")
+		assertEquals(2, store.list().size)
+		assertEquals(3, loaded.single { it.startedByMe }.sendText("m3").hdr.n)
+		assertEquals("hi Bob", loaded.single { !it.startedByMe }.readText(fromAlice))
 	}
 }
