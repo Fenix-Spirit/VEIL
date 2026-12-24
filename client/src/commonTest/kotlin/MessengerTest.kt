@@ -508,4 +508,39 @@ class MessengerTest {
 		assertEquals("hi Bob", bob.openApp().read(fromAlice))
 		assertEquals("hi Alice", alice.openApp().read(bob.openApp().write("hi Alice"), from = BOB))
 	}
+
+	// ---- step C14b, part 1: is there already a conversation? Then no key bundle has to be fetched
+
+	@Test
+	fun aStartedConversationIsFoundOnlyForThatContact() = runTest {
+		val alice = newDevice()
+		assertFalse(alice.openApp().hasConversation(BOB))
+
+		alice.openApp().start(BOB, newBob().keys.asFetchedBundle())
+
+		assertTrue(alice.openApp().hasConversation(BOB))
+		assertFalse(alice.openApp().hasConversation(CAROL))
+	}
+
+	@Test
+	fun aConversationThatTheContactStartedIsFoundToo() = runTest {
+		val bob = newBob()
+		assertFalse(bob.openApp().hasConversation(ALICE))
+
+		bob.aliceWritesFirst()
+
+		assertTrue(bob.openApp().hasConversation(ALICE))
+	}
+
+	@Test
+	fun hasConversationWaitsForAMessageThatIsBeingReceived() = runTest {
+		val bob = newBob()
+		val first = Conversation.start(newOwnKeys(), bob.keys.asFetchedBundle()).sendText("hi Bob")
+		val app = bob.openApp { SlowVault(it) }
+
+		coroutineScope {
+			launch { assertEquals("hi Bob", app.read(first)) }
+			launch { assertTrue(app.hasConversation(ALICE), "it must not answer in the middle of receive") }
+		}
+	}
 }

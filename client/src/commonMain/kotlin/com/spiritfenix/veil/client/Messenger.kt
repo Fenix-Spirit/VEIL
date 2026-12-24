@@ -54,6 +54,10 @@ internal class Messenger(private val keys: KeyStore, private val conversations: 
 		payload
 	}
 
+	suspend fun hasConversation(contact: String): Boolean = mutex.withLock{
+		conversations.list().any { it.contact == contact && it.device == ONLY_DEVICE }
+	}
+
 	/**
 	 * The bundle must be fetched before calling start.
 	 *
