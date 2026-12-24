@@ -1,5 +1,6 @@
 package com.spiritfenix.veil.client
 
+import com.spiritfenix.veil.crypto.CipherSuite
 import com.spiritfenix.veil.crypto.KeyPair
 import com.spiritfenix.veil.protocol.ProtocolJson
 import com.spiritfenix.veil.storage.vault.KeyVault
@@ -66,6 +67,14 @@ internal class KeyStore(private val vault: KeyVault) {
 
 	suspend fun loadOwnKeys(): OwnKeys? = mutex.withLock {
 		read()
+	}
+
+	suspend fun loadOrCreateOwnKeys(suite: CipherSuite): OwnKeys = mutex.withLock {
+		return@withLock read() ?: run {
+			val keys = OwnKeys.generate(suite)
+			write(keys)
+			keys
+		}
 	}
 
 	suspend fun deleteOneTimePrekey(id: Int) = mutex.withLock {

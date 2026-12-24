@@ -8,6 +8,9 @@ import com.spiritfenix.veil.crypto.KeyPair
 import com.spiritfenix.veil.protocol.restdtos.keys.FetchedKeyBundle
 import com.spiritfenix.veil.storage.vault.BlobStorage
 import com.spiritfenix.veil.storage.vault.PassphraseKeyVault
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.test.runTest
 import kotlin.test.*
 
@@ -80,6 +83,46 @@ class KeyStoreTest {
 		val second = newKeys()
 		store.saveOwnKeys(second)
 		assertEquals(second.toKeyBundle(), assertNotNull(store.loadOwnKeys()).toKeyBundle())
+	}
+
+	// ---- step C14b, part 2a: a registration that is tried again must use the same keys
+
+	@Test
+	fun aNewDeviceCreatesItsKeysAndSavesThem() = runTest {
+		val disk = FakeDisk()
+
+		val created = KeyStore(disk.openVault()).loadOrCreateOwnKeys(suite)
+
+		val saved = assertNotNull(KeyStore(disk.openVault()).loadOwnKeys(), "the keys must be on the disk")
+		assertEquals(created.toKeyBundle(), saved.toKeyBundle())
+	}
+
+	@Test
+	fun keysThatWereAlreadySavedAreUsedAgain() = runTest {
+		val disk = FakeDisk()
+		val first = KeyStore(disk.openVault()).loadOrCreateOwnKeys(suite)
+
+		val second = KeyStore(disk.openVault()).loadOrCreateOwnKeys(suite)
+
+		assertEquals(first.toKeyBundle(), second.toKeyBundle())
+	}
+
+	@Test
+	fun twoCallsAtTheSameTimeGetTheSameKeys() = runTest {
+		// for example, two quick clicks on "Register"
+		val store = KeyStore(SlowVault(FakeDisk().openVault()))
+
+		val (first, second) = coroutineScope { List(2) { async { store.loadOrCreateOwnKeys(suite) } }.awaitAll() }
+
+		assertEquals(first.toKeyBundle(), second.toKeyBundle())
+	}
+
+	@Test
+	fun keysThatCouldNotBeSavedAreNotReturned() = runTest {
+		// the server must never receive keys that this device would lose
+		val store = KeyStore(CrashingVault(FakeDisk().openVault(), allowedPuts = 0))
+
+		assertFailsWith<IllegalStateException> { store.loadOrCreateOwnKeys(suite) }
 	}
 
 	@Test
