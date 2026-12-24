@@ -1,4 +1,7 @@
 import com.spiritfenix.veil.client.Conversation
+import com.spiritfenix.veil.client.ConversationStore
+import com.spiritfenix.veil.client.KeyStore
+import com.spiritfenix.veil.client.Messenger
 import com.spiritfenix.veil.client.OwnKeys
 import com.spiritfenix.veil.crypto.CipherSuites
 import com.spiritfenix.veil.protocol.Payload
@@ -29,6 +32,16 @@ internal fun OwnKeys.asFetchedBundle(handle: String = "bob@server"): FetchedKeyB
 internal suspend fun Conversation.sendText(text: String): Payload = encrypt(text.encodeToByteArray())
 
 internal suspend fun Conversation.readText(payload: Payload): String = decrypt(payload).decodeToString()
+
+/** The same message with one changed character, so it can't be decrypted. */
+internal fun Payload.damaged(): Payload = copy(ct = (if (ct.first() == 'A') "B" else "A") + ct.drop(1))
+
+/** A new device that registered with these keys. */
+internal suspend fun messengerWith(keys: OwnKeys, wrap: (KeyVault) -> KeyVault = { it }): Messenger {
+	val vault = FakeDisk().openVault()
+	KeyStore(vault).saveOwnKeys(keys)
+	return Messenger(KeyStore(wrap(vault)), ConversationStore(wrap(vault)))
+}
 
 /** Lets other coroutines run in the middle of every operation, like a real disk does. */
 internal class SlowVault(private val vault: KeyVault) : KeyVault {

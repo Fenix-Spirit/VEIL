@@ -1,9 +1,6 @@
 import com.spiritfenix.veil.client.Conversation
-import com.spiritfenix.veil.client.ConversationStore
 import com.spiritfenix.veil.client.Incoming
 import com.spiritfenix.veil.client.InvalidPadding
-import com.spiritfenix.veil.client.KeyStore
-import com.spiritfenix.veil.client.Messenger
 import com.spiritfenix.veil.client.OwnKeys
 import com.spiritfenix.veil.client.open
 import com.spiritfenix.veil.client.toBase64
@@ -16,7 +13,6 @@ import com.spiritfenix.veil.protocol.MESSAGE_FORMAT_VERSION
 import com.spiritfenix.veil.protocol.MessageDeliver
 import com.spiritfenix.veil.protocol.Payload
 import com.spiritfenix.veil.protocol.PayloadHeader
-import com.spiritfenix.veil.storage.vault.KeyVault
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -31,16 +27,8 @@ class IncomingTest {
 	private fun Payload.delivered(ephemeral: Boolean = false) =
 		MessageDeliver(id = "m1", from = alice, timestampMillis = 1000, payload = this, ephemeral = ephemeral)
 
-	private suspend fun messengerWith(keys: OwnKeys, wrap: (KeyVault) -> KeyVault = { it }): Messenger {
-		val vault = FakeDisk().openVault()
-		KeyStore(vault).saveOwnKeys(keys)
-		return Messenger(KeyStore(wrap(vault)), ConversationStore(wrap(vault)))
-	}
-
 	/** Alice's side of a new conversation with the owner of these keys. */
 	private suspend fun OwnKeys.aliceStarts(): Conversation = Conversation.start(newOwnKeys(), asFetchedBundle())
-
-	private fun Payload.damaged() = copy(ct = (if (ct.first() == 'A') "B" else "A") + ct.drop(1))
 
 	// ---- messages that can be read
 
