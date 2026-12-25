@@ -28,7 +28,7 @@ internal sealed interface RegisterResult {
 	data class Registered(val session: AuthResponse) : RegisterResult
 	data object UsernameTaken : RegisterResult
 }
-internal class RequestFailed(val status: Int? = null) : Exception("Request failed (status $status)")
+class RequestFailed(val status: Int? = null) : Exception("Request failed (status $status)")
 
 internal class ServerApi(private val serverUrl: String, engine: HttpClientEngine) {
 	private val client = veilHttpClient(serverUrl, engine)
