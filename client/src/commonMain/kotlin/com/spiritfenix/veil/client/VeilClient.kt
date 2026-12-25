@@ -22,6 +22,7 @@ sealed interface SendResult {
 
 class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 	private val keyStore = KeyStore(vault)
+	private val accountStore = AccountStore(vault)
 	private val api = ServerApi(serverAddress(serverUrl), engine)
 	private val suite = checkNotNull(CipherSuites.byId(1))
 	private val session = MutableStateFlow<AuthResponse?>(null)
@@ -34,6 +35,7 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 		val result = api.register(registerRequest)
 		return when (result) {
 			is RegisterResult.Registered -> {
+				accountStore.save(Account(result.session.handle, result.session.deviceId))
 				session.value = result.session
 				Registration.Created(result.session.handle)
 			}
