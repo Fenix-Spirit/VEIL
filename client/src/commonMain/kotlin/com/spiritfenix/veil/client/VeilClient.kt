@@ -1,11 +1,13 @@
 package com.spiritfenix.veil.client
 
 import com.spiritfenix.veil.crypto.CipherSuites
+import com.spiritfenix.veil.protocol.SendMessage
 import com.spiritfenix.veil.protocol.restdtos.auth.AuthResponse
 import com.spiritfenix.veil.protocol.restdtos.auth.RegisterRequest
 import com.spiritfenix.veil.storage.vault.KeyVault
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlin.uuid.Uuid
 
 sealed interface Registration {
 	data class Created(val handle: String) : Registration
@@ -42,5 +44,17 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 		} finally {
 			connection.close()
 		}
+	}
+
+	internal suspend fun prepare(handle: String, text: String): SendMessage? {
+		val session = checkNotNull(session.value) { "Register before preparing" }
+		val contact = handle.lowercase()
+		if (!messenger.hasConversation(contact)) {
+			val bundle = api.fetchKeyBundle(session.accessToken, contact) ?: return null
+			if (bundle.handle != contact) throw RequestFailed()
+			messenger.start(contact, bundle)
+		}
+		val payload = messenger.send(contact,text.encodeToByteArray())
+		return SendMessage(Uuid.random().toString(),contact, payload)
 	}
 }
