@@ -1,9 +1,9 @@
 package com.spiritfenix.veil.client
 
 import com.spiritfenix.veil.protocol.restdtos.auth.AuthResponse
+import com.spiritfenix.veil.protocol.restdtos.auth.LoginRequest
 import com.spiritfenix.veil.protocol.restdtos.auth.RegisterRequest
 import com.spiritfenix.veil.protocol.restdtos.keys.FetchedKeyBundle
-import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.websocket.webSocketSession
@@ -12,11 +12,11 @@ import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
-import io.ktor.http.HttpStatusCode
 import io.ktor.http.HttpStatusCode.Companion.Conflict
 import io.ktor.http.HttpStatusCode.Companion.Created
 import io.ktor.http.HttpStatusCode.Companion.NotFound
 import io.ktor.http.HttpStatusCode.Companion.OK
+import io.ktor.http.HttpStatusCode.Companion.Unauthorized
 import io.ktor.http.appendPathSegments
 import io.ktor.http.contentType
 import io.ktor.utils.io.CancellationException
@@ -29,6 +29,10 @@ internal sealed interface RegisterResult {
 	data object UsernameTaken : RegisterResult
 }
 class RequestFailed(val status: Int? = null) : Exception("Request failed (status $status)")
+internal sealed interface LoginResult {
+	data class LoggedIn(val session: AuthResponse) : LoginResult
+	data object WrongCredentials : LoginResult
+}
 
 internal class ServerApi(private val serverUrl: String, engine: HttpClientEngine) {
 	private val client = veilHttpClient(serverUrl, engine)
@@ -83,5 +87,18 @@ internal class ServerApi(private val serverUrl: String, engine: HttpClientEngine
 			}
 		} ?: throw RequestFailed()
 
+	}
+
+	suspend fun login(content: LoginRequest): LoginResult = request {
+		val response = client.post("/v1/auth/login") {
+			contentType(ContentType.Application.Json)
+			setBody(content)
+		}
+		when (response.status) {
+			OK -> LoginResult.LoggedIn(response.body())
+			Unauthorized -> LoginResult.WrongCredentials
+
+			else -> throw RequestFailed(response.status.value)
+		}
 	}
 }
