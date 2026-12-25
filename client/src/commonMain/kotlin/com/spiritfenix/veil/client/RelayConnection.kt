@@ -11,6 +11,7 @@ import io.ktor.websocket.Frame
 import io.ktor.websocket.WebSocketSession
 import io.ktor.websocket.readText
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.SerializationException
@@ -51,5 +52,8 @@ internal class RelayConnection(private val session: WebSocketSession) {
 			}
 			else -> throw RequestFailed()
 		}
+	}
+	fun close() {
+		session.cancel()
 	}
 }

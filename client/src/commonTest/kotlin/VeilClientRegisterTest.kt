@@ -33,7 +33,8 @@ private class FakeRegisterServer(answer: suspend MockRequestHandleScope.() -> Ht
 	}
 }
 
-private fun MockRequestHandleScope.accountCreated(): HttpResponseData = respond(
+/** What the server answers to a successful registration. Also used by VeilClientConnectTest. */
+internal fun MockRequestHandleScope.accountCreated(): HttpResponseData = respond(
 	ProtocolJson.encodeToString(
 		AuthResponse.serializer(),
 		AuthResponse("alice@server", "d1", "access", "refresh", 1800),

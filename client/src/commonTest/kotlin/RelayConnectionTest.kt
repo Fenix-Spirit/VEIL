@@ -14,13 +14,16 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** Our frames over one WebSocket: sending, receiving and the auth frame. */
 class RelayConnectionTest {
@@ -104,6 +107,17 @@ class RelayConnectionTest {
 
 		assertEquals(delivered, connection.receive())
 		assertNull(connection.receive())
+	}
+
+	// close
+
+	@Test
+	fun closingEndsTheWebSocket() = runTest {
+		assertTrue(session.isActive)
+
+		connection.close()
+
+		assertFalse(session.isActive)
 	}
 
 	// authenticate
