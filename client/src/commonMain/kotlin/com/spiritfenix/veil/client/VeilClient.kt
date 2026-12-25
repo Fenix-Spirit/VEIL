@@ -1,6 +1,5 @@
 package com.spiritfenix.veil.client
 
-import com.spiritfenix.veil.client.Registration.*
 import com.spiritfenix.veil.crypto.CipherSuites
 import com.spiritfenix.veil.protocol.restdtos.auth.RegisterRequest
 import com.spiritfenix.veil.storage.vault.KeyVault
@@ -21,8 +20,8 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 		val registerRequest = RegisterRequest(username, password, keys.toKeyBundle(), termsVersion, ageConfirmed)
 		val result = api.register(registerRequest)
 		return when (result) {
-			is RegisterResult.Registered -> Created(result.session.handle)
-			is RegisterResult.UsernameTaken -> UsernameTaken
+			is RegisterResult.Registered -> Registration.Created(result.session.handle)
+			is RegisterResult.UsernameTaken -> Registration.UsernameTaken
 		}
 	}
 }
