@@ -7,11 +7,17 @@ import com.spiritfenix.veil.protocol.restdtos.auth.RegisterRequest
 import com.spiritfenix.veil.storage.vault.KeyVault
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlin.uuid.Uuid
 
 sealed interface Registration {
 	data class Created(val handle: String) : Registration
 	data object UsernameTaken : Registration
+}
+sealed interface SendResult {
+	data object Sent: SendResult
+	data object UnknownContact: SendResult
 }
 
 class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
@@ -20,6 +26,7 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 	private val suite = checkNotNull(CipherSuites.byId(1))
 	private val session = MutableStateFlow<AuthResponse?>(null)
 	private val messenger = Messenger(keyStore, ConversationStore(vault))
+	private val relay = MutableStateFlow<RelayClient?>(null)
 
 	suspend fun register(username: String, password: String, termsVersion: Int, ageConfirmed: Boolean): Registration {
 		val keys = keyStore.loadOrCreateOwnKeys(suite)
@@ -37,11 +44,15 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 	suspend fun connect(onMessage: suspend (ReceivedMessage) -> Unit) {
 		val session = checkNotNull(session.value) { "Register before connecting" }
 		val connection = api.openRelay(session.accessToken)
+		var client: RelayClient? = null
 		try {
-			RelayClient(connection, messenger) { delivery, incoming ->
+			client = RelayClient(connection, messenger) { delivery, incoming ->
 				incoming.toReceived(delivery)?.let { onMessage(it) }
-			}.run()
+			}
+			relay.value = client
+			client.run()
 		} finally {
+			client?.let { relay.compareAndSet(it, null) }
 			connection.close()
 		}
 	}
@@ -56,5 +67,13 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 		}
 		val payload = messenger.send(contact,text.encodeToByteArray())
 		return SendMessage(Uuid.random().toString(),contact, payload)
+	}
+
+	suspend fun send(handle: String, text: String): SendResult {
+		checkNotNull(session.value) { "Register before sending" }
+		val client = relay.filterNotNull().first()
+		val res = prepare(handle, text) ?: return SendResult.UnknownContact
+		client.send(res)
+		return SendResult.Sent
 	}
 }
