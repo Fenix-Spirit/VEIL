@@ -77,7 +77,11 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 		val login = api.login(LoginRequest(username, password, account?.deviceId))
 		return when (login) {
 			is LoginResult.LoggedIn -> {
-				account ?: run { accountStore.save(Account(login.session.handle, login.session.deviceId)) }
+				if (account == null) {
+					val keyBundle = api.fetchKeyBundle(login.session.accessToken, login.session.handle)
+					if (keyBundle?.identitySigningKey != keys.signing.publicKey.toBase64()) return Login.NoKeysOnThisDevice
+					accountStore.save(Account(login.session.handle, login.session.deviceId))
+				}
 				session.value = login.session
 				Login.LoggedIn(login.session.handle)
 			}

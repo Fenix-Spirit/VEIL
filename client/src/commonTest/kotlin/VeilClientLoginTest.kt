@@ -8,6 +8,9 @@ import com.spiritfenix.veil.client.VeilClient
 import com.spiritfenix.veil.protocol.ProtocolJson
 import com.spiritfenix.veil.protocol.restdtos.auth.AuthResponse
 import com.spiritfenix.veil.protocol.restdtos.auth.LoginRequest
+import com.spiritfenix.veil.protocol.restdtos.auth.RegisterRequest
+import com.spiritfenix.veil.protocol.restdtos.keys.FetchedKeyBundle
+import com.spiritfenix.veil.protocol.restdtos.keys.KeyBundle
 import com.spiritfenix.veil.storage.vault.KeyVault
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
@@ -25,6 +28,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 private const val PASSWORD = "correct horse"
 
@@ -32,11 +36,25 @@ private const val PASSWORD = "correct horse"
 private class FakeLoginServer {
 	val paths = mutableListOf<String>()
 	val logins = mutableListOf<LoginRequest>()
+	var keysRouteIsBroken = false
+
+	/** The keys of alice@server, from the first registration. */
+	private var published: KeyBundle? = null
 
 	val engine = MockEngine { request ->
 		paths += request.url.encodedPath
 		when (request.url.encodedPath) {
-			"/v1/auth/register" -> accountCreated()
+			"/v1/auth/register" -> {
+				if (published == null) {
+					published = ProtocolJson.decodeFromString(
+						RegisterRequest.serializer(),
+						request.body.toByteArray().decodeToString(),
+					).keyBundle
+					accountCreated()
+				} else {
+					respond("", HttpStatusCode.Conflict)
+				}
+			}
 			"/v1/auth/login" -> {
 				val login = ProtocolJson.decodeFromString(
 					LoginRequest.serializer(),
@@ -47,8 +65,29 @@ private class FakeLoginServer {
 				if (login.password == PASSWORD) loggedIn(login.deviceId ?: "invented")
 				else respond("", HttpStatusCode.Unauthorized)
 			}
-			else -> respond("this is not a WebSocket")
+			else ->
+				if (request.url.encodedPath.startsWith("/v1/keys/")) keyBundle()
+				else respond("this is not a WebSocket")
 		}
+	}
+
+	private fun MockRequestHandleScope.keyBundle(): HttpResponseData {
+		if (keysRouteIsBroken) return respond("", HttpStatusCode.InternalServerError)
+		val bundle = published ?: return respond("", HttpStatusCode.NotFound)
+		val fetched = FetchedKeyBundle(
+			handle = "alice@server",
+			identitySigningKey = bundle.identitySigningKey,
+			identityAgreementKey = bundle.identityAgreementKey,
+			identityAgreementSignature = bundle.identityAgreementSignature,
+			signedPrekey = bundle.signedPrekey,
+			oneTimePrekey = bundle.oneTimePrekeys.firstOrNull(),
+			suite = bundle.suite,
+		)
+		return respond(
+			ProtocolJson.encodeToString(FetchedKeyBundle.serializer(), fetched),
+			HttpStatusCode.OK,
+			headersOf(HttpHeaders.ContentType, "application/json"),
+		)
 	}
 
 	private fun MockRequestHandleScope.loggedIn(deviceId: String): HttpResponseData = respond(
@@ -186,5 +225,50 @@ class VeilClientLoginTest {
 		assertEquals<Registration>(Registration.AccountAlreadyOnThisDevice, result)
 		assertEquals(emptyList(), server.paths, "Bob's account would get Alice's keys")
 		assertEquals(Account("alice@server", "d1"), AccountStore(disk.openVault()).load())
+	}
+
+	// ---- part 2b: keys are saved, but no account
+
+	@Test
+	fun keysFromAFailedRegistrationAreNotTheKeysOfTheAccount() = runTest {
+		// Alice has an account, made on her old laptop
+		server.startApp(FakeDisk().openVault()).register("alice", PASSWORD, termsVersion = 1, ageConfirmed = true)
+		// on the new laptop she tries to register first, which creates new keys here ...
+		val client = server.startApp(disk.openVault())
+		assertEquals<Registration>(
+			Registration.UsernameTaken,
+			client.register("alice", PASSWORD, termsVersion = 1, ageConfirmed = true),
+		)
+
+		// ... and then she logs in, with the right password
+		assertEquals<Login>(Login.NoKeysOnThisDevice, client.login("alice", PASSWORD))
+
+		assertNull(AccountStore(disk.openVault()).load())
+		assertFailsWith<IllegalStateException> { client.connect { } }
+	}
+
+	@Test
+	fun aNormalLoginDoesNotSpendAPrekey() = runTest {
+		registerAndRestart().login("alice", PASSWORD)
+
+		assertTrue(server.paths.none { it.startsWith("/v1/keys/") }, "the saved account already proves whose keys these are")
+	}
+
+	@Test
+	fun ifTheKeysCannotBeCheckedNothingIsSaved() = runTest {
+		val crashing = CrashingVault(disk.openVault(), allowedPuts = 1)
+		assertFailsWith<IllegalStateException> {
+			server.startApp(crashing).register("alice", PASSWORD, termsVersion = 1, ageConfirmed = true)
+		}
+		val client = server.startApp(disk.openVault())
+
+		server.keysRouteIsBroken = true
+		assertFailsWith<RequestFailed> { client.login("alice", PASSWORD) }
+		assertNull(AccountStore(disk.openVault()).load())
+		assertFailsWith<IllegalStateException> { client.connect { } }
+
+		// trying again later works
+		server.keysRouteIsBroken = false
+		assertEquals<Login>(Login.LoggedIn("alice@server"), client.login("alice", PASSWORD))
 	}
 }
