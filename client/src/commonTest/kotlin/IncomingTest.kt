@@ -1,7 +1,10 @@
 import com.spiritfenix.veil.client.Conversation
+import com.spiritfenix.veil.client.HistoryStore
 import com.spiritfenix.veil.client.Incoming
 import com.spiritfenix.veil.client.InvalidPadding
+import com.spiritfenix.veil.client.Messenger
 import com.spiritfenix.veil.client.OwnKeys
+import com.spiritfenix.veil.client.StoredMessage
 import com.spiritfenix.veil.client.open
 import com.spiritfenix.veil.client.toBase64
 import com.spiritfenix.veil.client.toState
@@ -29,6 +32,9 @@ class IncomingTest {
 
 	/** Alice's side of a new conversation with the owner of these keys. */
 	private suspend fun OwnKeys.aliceStarts(): Conversation = Conversation.start(newOwnKeys(), asFetchedBundle())
+
+	/** For the tests that don't look at the history. */
+	private suspend fun Messenger.open(delivery: MessageDeliver): Incoming = open(delivery, emptyHistory())
 
 	// ---- messages that can be read
 
@@ -116,6 +122,70 @@ class IncomingTest {
 		val messenger = messengerWith(bob) { CrashingVault(it, allowedPuts = 0) }
 
 		assertFailsWith<IllegalStateException> { messenger.open(bob.aliceStarts().sendText("hi").delivered()) }
+	}
+
+	// ---- step C16b, part 3: what goes into the history
+
+	@Test
+	fun aGoodMessageGoesIntoTheHistory() = runTest {
+		val bob = newOwnKeys()
+		val history = emptyHistory()
+
+		messengerWith(bob).open(bob.aliceStarts().sendText("hi Bob").delivered(), history)
+
+		val expected = StoredMessage(id = "m1", fromMe = false, timestampMillis = 1000, text = "hi Bob")
+		assertEquals(listOf(expected), history.latest(alice, 50))
+	}
+
+	@Test
+	fun anUnreadableMessageGoesIntoTheHistoryWithoutAText() = runTest {
+		val bob = newOwnKeys()
+		val history = emptyHistory()
+		val messenger = messengerWith(bob)
+		val broken = bob.aliceStarts().sendText("hi").damaged().delivered()
+
+		// twice, because the first ack may get lost
+		repeat(2) { assertIs<Incoming.Unreadable>(messenger.open(broken, history)) }
+
+		val expected = StoredMessage(id = "m1", fromMe = false, timestampMillis = 1000, text = null)
+		assertEquals(listOf(expected), history.latest(alice, 50))
+	}
+
+	@Test
+	fun ephemeralMessagesAreNeverSaved() = runTest {
+		val bob = newOwnKeys()
+		val history = emptyHistory()
+		val messenger = messengerWith(bob)
+		val typing = bob.aliceStarts().encrypt("typing".encodeToByteArray(), ephemeral = true)
+
+		assertIs<Incoming.Unreadable>(messenger.open(typing.damaged().delivered(ephemeral = true), history))
+		assertIs<Incoming.Message>(messenger.open(typing.delivered(ephemeral = true), history))
+
+		assertEquals(emptyList(), history.latest(alice, 50))
+	}
+
+	@Test
+	fun aMessageForANewerAppIsNotSavedYet() = runTest {
+		// the server keeps it, and after the update it can be read normally
+		val bob = newOwnKeys()
+		val history = emptyHistory()
+		val first = bob.aliceStarts().sendText("hi")
+
+		messengerWith(bob).open(first.copy(hdr = first.hdr.copy(suite = 99)).delivered(), history)
+
+		assertEquals(emptyList(), history.latest(alice, 50))
+	}
+
+	@Test
+	fun aFullDiskWhileSavingTheTextLosesNothing() = runTest {
+		val bob = newOwnKeys()
+		val messenger = messengerWith(bob)
+		val delivery = bob.aliceStarts().sendText("hi Bob").delivered()
+		val fullHistory = HistoryStore(CrashingVault(FakeDisk().openVault(), allowedPuts = 0))
+
+		assertFailsWith<IllegalStateException> { messenger.open(delivery, fullHistory) }
+
+		assertIs<Incoming.Message>(messenger.open(delivery, emptyHistory()))
 	}
 
 	/** Does what [Conversation.encrypt] does, but forgets the padding. */

@@ -17,6 +17,7 @@ import kotlin.time.Duration.Companion.seconds
 internal class RelayClient(
 	private val connection: RelayConnection,
 	private val messenger: Messenger,
+	private val history: HistoryStore,
 	private val answerTimeout: Duration = 10.seconds,
 	private val onIncoming: suspend (MessageDeliver, Incoming) -> Unit,
 ) {
@@ -37,7 +38,7 @@ internal class RelayClient(
 	}
 
 	private suspend fun deliver(delivery: MessageDeliver) {
-		val incoming = messenger.open(delivery)
+		val incoming = messenger.open(delivery, history)
 		if (incoming !is Incoming.AlreadyRead)
 			onIncoming(delivery, incoming)
 		if (incoming !is Incoming.NeedsUpdate && !delivery.ephemeral) connection.send(Ack(delivery.id))

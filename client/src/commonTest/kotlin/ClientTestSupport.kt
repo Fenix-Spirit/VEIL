@@ -1,5 +1,6 @@
 import com.spiritfenix.veil.client.Conversation
 import com.spiritfenix.veil.client.ConversationStore
+import com.spiritfenix.veil.client.HistoryStore
 import com.spiritfenix.veil.client.KeyStore
 import com.spiritfenix.veil.client.Messenger
 import com.spiritfenix.veil.client.OwnKeys
@@ -42,6 +43,9 @@ internal suspend fun messengerWith(keys: OwnKeys, wrap: (KeyVault) -> KeyVault =
 	KeyStore(vault).saveOwnKeys(keys)
 	return Messenger(KeyStore(wrap(vault)), ConversationStore(wrap(vault)))
 }
+
+/** A history on its own disk, for tests that don't look at a restart. */
+internal suspend fun emptyHistory() = HistoryStore(FakeDisk().openVault())
 
 /** Lets other coroutines run in the middle of every operation, like a real disk does. */
 internal class SlowVault(private val vault: KeyVault) : KeyVault {

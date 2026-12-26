@@ -12,14 +12,24 @@ internal sealed interface Incoming {
 	data object NeedsUpdate: Incoming
 }
 
-internal suspend fun Messenger.open(delivery: MessageDeliver): Incoming {
+private suspend fun HistoryStore.keep(delivery: MessageDeliver, text: String?) {
+	if (delivery.ephemeral) return
+	append(delivery.from, StoredMessage(delivery.id, false, delivery.timestampMillis, text))
+}
+
+internal suspend fun Messenger.open(delivery: MessageDeliver, history: HistoryStore): Incoming {
 	try {
-		val message = receive(delivery.from, delivery.payload, delivery.ephemeral) {} ?: return Incoming.AlreadyRead
+		val message = receive(delivery.from, delivery.payload, delivery.ephemeral) { plaintext ->
+			history.keep(delivery, plaintext.decodeToString())
+		} ?: return Incoming.AlreadyRead
 		return Incoming.Message(message)
 	} catch (e: Exception) {
 		return when (e) {
 			is UnsupportedMessage -> Incoming.NeedsUpdate
-			is DecryptionFailed, is HandshakeFailed, is InvalidPadding, is RatchetError -> Incoming.Unreadable
+			is DecryptionFailed, is HandshakeFailed, is InvalidPadding, is RatchetError -> {
+				history.keep(delivery, null)
+				Incoming.Unreadable
+			}
 			else -> throw e
 		}
 	}

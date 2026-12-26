@@ -29,7 +29,7 @@ class RelayClientReceiveTest {
 	private val shown = mutableListOf<Incoming>()
 
 	private suspend fun clientOf(keys: OwnKeys, wrap: (KeyVault) -> KeyVault = { it }) =
-		RelayClient(RelayConnection(session), messengerWith(keys, wrap)) { _, incoming -> shown += incoming }
+		RelayClient(RelayConnection(session), messengerWith(keys, wrap), emptyHistory()) { _, incoming -> shown += incoming }
 
 	private suspend fun OwnKeys.aliceStarts(): Conversation = Conversation.start(newOwnKeys(), asFetchedBundle())
 
@@ -66,7 +66,7 @@ class RelayClientReceiveTest {
 		session.serverSends(bob.aliceStarts().sendText("hi Bob").delivered("m1"))
 		session.incoming.close()
 		var nothingSentYet = false
-		val client = RelayClient(RelayConnection(session), messengerWith(bob)) { _, _ ->
+		val client = RelayClient(RelayConnection(session), messengerWith(bob), emptyHistory()) { _, _ ->
 			nothingSentYet = session.outgoing.isEmpty
 		}
 
@@ -83,9 +83,24 @@ class RelayClientReceiveTest {
 		session.incoming.close()
 		val senders = mutableListOf<String>()
 
-		RelayClient(RelayConnection(session), messengerWith(bob)) { delivery, _ -> senders += delivery.from }.run()
+		RelayClient(RelayConnection(session), messengerWith(bob), emptyHistory()) { delivery, _ -> senders += delivery.from }.run()
 
 		assertEquals(listOf("alice@server"), senders)
+	}
+
+	@Test
+	fun aMessageIsInTheHistoryBeforeItIsShown() = runTest {
+		val bob = newOwnKeys()
+		session.serverSends(bob.aliceStarts().sendText("hi Bob").delivered("m1"))
+		session.incoming.close()
+		val history = emptyHistory()
+		var savedWhenShown: List<String?>? = null
+
+		RelayClient(RelayConnection(session), messengerWith(bob), history) { delivery, _ ->
+			savedWhenShown = history.latest(delivery.from, 50).map { it.text }
+		}.run()
+
+		assertEquals<List<String?>?>(listOf("hi Bob"), savedWhenShown)
 	}
 
 	@Test

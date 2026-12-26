@@ -36,6 +36,7 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 	private val session = MutableStateFlow<AuthResponse?>(null)
 	private val messenger = Messenger(keyStore, ConversationStore(vault))
 	private val relay = MutableStateFlow<RelayClient?>(null)
+	private val history = HistoryStore(vault)
 
 	suspend fun register(username: String, password: String, termsVersion: Int, ageConfirmed: Boolean): Registration {
 		if (accountStore.load() != null) {
@@ -59,7 +60,7 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 		val connection = api.openRelay(session.accessToken)
 		var client: RelayClient? = null
 		try {
-			client = RelayClient(connection, messenger) { delivery, incoming ->
+			client = RelayClient(connection, messenger, history) { delivery, incoming ->
 				incoming.toReceived(delivery)?.let { onMessage(it) }
 			}
 			relay.value = client

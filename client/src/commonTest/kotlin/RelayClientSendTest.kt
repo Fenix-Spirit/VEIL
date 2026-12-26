@@ -35,7 +35,7 @@ class RelayClientSendTest {
 
 	/** A client whose loop is already running. The loop stops by itself at the end of the test. */
 	private suspend fun TestScope.runningClient(session: FakeWebSocketSession): RelayClient {
-		val client = RelayClient(RelayConnection(session), messengerWith(newOwnKeys()), answerTimeout = 10.seconds) { _, _ -> }
+		val client = RelayClient(RelayConnection(session), messengerWith(newOwnKeys()), emptyHistory(), answerTimeout = 10.seconds) { _, _ -> }
 		backgroundScope.launch { client.run() }
 		return client
 	}
