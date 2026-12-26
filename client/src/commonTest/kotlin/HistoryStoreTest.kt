@@ -12,14 +12,18 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/** Remembers the id of every write, in order. */
+/** Remembers the id of every write and every read, in order. */
 private class RecordingVault(private val vault: KeyVault) : KeyVault {
 	val writes = mutableListOf<String>()
+	val reads = mutableListOf<String>()
 	override suspend fun put(id: String, key: ByteArray) {
 		writes += id
 		vault.put(id, key)
 	}
-	override suspend fun get(id: String) = vault.get(id)
+	override suspend fun get(id: String): ByteArray? {
+		reads += id
+		return vault.get(id)
+	}
 	override suspend fun destroy(id: String) = vault.destroy(id)
 }
 
@@ -112,7 +116,8 @@ class HistoryStoreTest {
 		val afterTheRestart = HistoryStore(disk.openVault())
 		assertEquals(listOf<String?>("one"), afterTheRestart.texts(bob))
 		afterTheRestart.append(bob, message("two"))
-		assertEquals(listOf<String?>("one", "two"), afterTheRestart.texts(bob))
+		// with a limit of 2, a hole left by the crash would push "one" out of the result
+		assertEquals(listOf<String?>("one", "two"), afterTheRestart.texts(bob, limit = 2))
 	}
 
 	@Test
@@ -142,5 +147,62 @@ class HistoryStoreTest {
 		vault.put(HISTORY_INDEX_ID, text.replace("\"v\":1", "\"v\":2").encodeToByteArray())
 
 		assertFailsWith<IllegalStateException> { store.latest(bob, 50) }
+	}
+
+	// ---- step C16b, part 1: after a crash the server delivers a message again
+
+	@Test
+	fun theSameMessageIsNotAddedTwice() = runTest {
+		val disk = FakeDisk()
+		HistoryStore(disk.openVault()).append(bob, message("hi"))
+
+		val afterTheRestart = HistoryStore(disk.openVault())
+		afterTheRestart.append(bob, message("hi"))
+
+		assertEquals(listOf<String?>("hi"), afterTheRestart.texts(bob))
+	}
+
+	@Test
+	fun severalMessagesDeliveredAgainAreNotAddedTwice() = runTest {
+		val store = HistoryStore(FakeDisk().openVault())
+		val texts = listOf("one", "two", "three")
+		repeat(2) {
+			for (text in texts) store.append(bob, message(text))
+		}
+
+		assertEquals<List<String?>>(texts, store.texts(bob))
+	}
+
+	@Test
+	fun aContactCannotChangeAnOldMessageByReusingItsId() = runTest {
+		val store = HistoryStore(FakeDisk().openVault())
+		store.append(bob, message("I owe you 50 euros").copy(id = "1"))
+
+		store.append(bob, message("I owe you 5 euros").copy(id = "1"))
+
+		assertEquals(listOf<String?>("I owe you 50 euros"), store.texts(bob))
+	}
+
+	@Test
+	fun aContactWhoUsesTheIdOfMyMessageStillGetsAnOwnEntry() = runTest {
+		val store = HistoryStore(FakeDisk().openVault())
+		val mine = message("hi Bob", fromMe = true).copy(id = "1")
+		val his = message("hi Alice").copy(id = "1")
+		store.append(bob, mine)
+		store.append(bob, his)
+
+		assertEquals(listOf(mine, his), store.latest(bob, 50))
+	}
+
+	@Test
+	fun addingToALongChatDoesNotReadAllOfIt() = runTest {
+		val vault = RecordingVault(FakeDisk().openVault())
+		val store = HistoryStore(vault)
+		for (number in 1..100) store.append(bob, message("$number"))
+		vault.reads.clear()
+
+		store.append(bob, message("101"))
+
+		assertTrue(vault.reads.size <= 25, "it read ${vault.reads.size} entries to add one message")
 	}
 }
