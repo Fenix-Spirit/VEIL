@@ -3,6 +3,7 @@ package com.spiritfenix.veil.client
 import com.spiritfenix.veil.crypto.CipherSuites
 import com.spiritfenix.veil.protocol.SendMessage
 import com.spiritfenix.veil.protocol.restdtos.auth.AuthResponse
+import com.spiritfenix.veil.protocol.restdtos.auth.LoginRequest
 import com.spiritfenix.veil.protocol.restdtos.auth.RegisterRequest
 import com.spiritfenix.veil.storage.vault.KeyVault
 import io.ktor.client.engine.HttpClientEngine
@@ -14,6 +15,11 @@ import kotlin.uuid.Uuid
 sealed interface Registration {
 	data class Created(val handle: String) : Registration
 	data object UsernameTaken : Registration
+}
+sealed interface Login {
+	data class LoggedIn(val handle: String) : Login
+	data object WrongCredentials : Login
+	data object NoKeysOnThisDevice : Login
 }
 sealed interface SendResult {
 	data object Sent: SendResult
@@ -44,7 +50,7 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 	}
 
 	suspend fun connect(onMessage: suspend (ReceivedMessage) -> Unit) {
-		val session = checkNotNull(session.value) { "Register before connecting" }
+		val session = checkNotNull(session.value) { "Register or log in before connecting" }
 		val connection = api.openRelay(session.accessToken)
 		var client: RelayClient? = null
 		try {
@@ -59,8 +65,22 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 		}
 	}
 
+	suspend fun login(username: String, password: String): Login {
+		val keys = keyStore.loadOwnKeys() ?: return Login.NoKeysOnThisDevice
+		val account = accountStore.load()
+		val login = api.login(LoginRequest(username, password, account?.deviceId))
+		return when (login) {
+			is LoginResult.LoggedIn -> {
+				account ?: run { accountStore.save(Account(login.session.handle, login.session.deviceId)) }
+				session.value = login.session
+				Login.LoggedIn(login.session.handle)
+			}
+			is LoginResult.WrongCredentials -> Login.WrongCredentials
+		}
+	}
+
 	internal suspend fun prepare(handle: String, text: String): SendMessage? {
-		val session = checkNotNull(session.value) { "Register before preparing" }
+		val session = checkNotNull(session.value) { "Register or log in before preparing" }
 		val contact = handle.lowercase()
 		if (!messenger.hasConversation(contact)) {
 			val bundle = api.fetchKeyBundle(session.accessToken, contact) ?: return null
@@ -72,7 +92,7 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 	}
 
 	suspend fun send(handle: String, text: String): SendResult {
-		checkNotNull(session.value) { "Register before sending" }
+		checkNotNull(session.value) { "Register or log in before sending" }
 		val client = relay.filterNotNull().first()
 		val res = prepare(handle, text) ?: return SendResult.UnknownContact
 		client.send(res)
