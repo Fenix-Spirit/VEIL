@@ -2,6 +2,7 @@ import com.spiritfenix.veil.client.Account
 import com.spiritfenix.veil.client.AccountStore
 import com.spiritfenix.veil.client.KeyStore
 import com.spiritfenix.veil.client.Login
+import com.spiritfenix.veil.client.Registration
 import com.spiritfenix.veil.client.RequestFailed
 import com.spiritfenix.veil.client.VeilClient
 import com.spiritfenix.veil.protocol.ProtocolJson
@@ -143,5 +144,47 @@ class VeilClientLoginTest {
 		assertEquals<Login>(Login.LoggedIn("alice@server"), result)
 		assertNull(server.logins.single().deviceId, "this device doesn't know its id")
 		assertEquals(Account("alice@server", "invented"), AccountStore(disk.openVault()).load())
+	}
+
+	// ---- part 2a: one vault holds one account
+
+	@Test
+	fun anotherAccountIsRefusedAndNothingIsSent() = runTest {
+		val client = registerAndRestart()
+		server.paths.clear()
+
+		assertEquals<Login>(Login.OtherAccountOnThisDevice, client.login("bob", PASSWORD))
+
+		assertEquals(emptyList(), server.paths, "Bob's password and Alice's device id must not be sent together")
+		assertEquals(Account("alice@server", "d1"), AccountStore(disk.openVault()).load())
+		assertFailsWith<IllegalStateException> { client.connect { } }
+	}
+
+	@Test
+	fun aSimilarUsernameIsAlsoAnotherAccount() = runTest {
+		val client = registerAndRestart()
+
+		for (username in listOf("alic", "alice2", "malice")) {
+			assertEquals<Login>(Login.OtherAccountOnThisDevice, client.login(username, PASSWORD), username)
+		}
+	}
+
+	@Test
+	fun capitalLettersAreTheSameAccount() = runTest {
+		val client = registerAndRestart()
+
+		assertEquals<Login>(Login.LoggedIn("alice@server"), client.login("Alice", PASSWORD))
+	}
+
+	@Test
+	fun registeringASecondAccountIsRefusedAndNothingIsSent() = runTest {
+		val client = registerAndRestart()
+		server.paths.clear()
+
+		val result = client.register("bob", PASSWORD, termsVersion = 1, ageConfirmed = true)
+
+		assertEquals<Registration>(Registration.AccountAlreadyOnThisDevice, result)
+		assertEquals(emptyList(), server.paths, "Bob's account would get Alice's keys")
+		assertEquals(Account("alice@server", "d1"), AccountStore(disk.openVault()).load())
 	}
 }

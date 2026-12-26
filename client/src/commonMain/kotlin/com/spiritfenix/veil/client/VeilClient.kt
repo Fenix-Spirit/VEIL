@@ -15,11 +15,13 @@ import kotlin.uuid.Uuid
 sealed interface Registration {
 	data class Created(val handle: String) : Registration
 	data object UsernameTaken : Registration
+	data object AccountAlreadyOnThisDevice : Registration
 }
 sealed interface Login {
 	data class LoggedIn(val handle: String) : Login
 	data object WrongCredentials : Login
 	data object NoKeysOnThisDevice : Login
+	data object OtherAccountOnThisDevice : Login
 }
 sealed interface SendResult {
 	data object Sent: SendResult
@@ -36,6 +38,9 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 	private val relay = MutableStateFlow<RelayClient?>(null)
 
 	suspend fun register(username: String, password: String, termsVersion: Int, ageConfirmed: Boolean): Registration {
+		if (accountStore.load() != null) {
+			return Registration.AccountAlreadyOnThisDevice
+		}
 		val keys = keyStore.loadOrCreateOwnKeys(suite)
 		val registerRequest = RegisterRequest(username, password, keys.toKeyBundle(), termsVersion, ageConfirmed)
 		val result = api.register(registerRequest)
@@ -68,6 +73,7 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 	suspend fun login(username: String, password: String): Login {
 		val keys = keyStore.loadOwnKeys() ?: return Login.NoKeysOnThisDevice
 		val account = accountStore.load()
+		if (account != null && account.handle.substringBeforeLast('@') != username.lowercase()) return Login.OtherAccountOnThisDevice
 		val login = api.login(LoginRequest(username, password, account?.deviceId))
 		return when (login) {
 			is LoginResult.LoggedIn -> {
