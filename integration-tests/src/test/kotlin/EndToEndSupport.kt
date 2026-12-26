@@ -32,6 +32,9 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.time.Duration.Companion.seconds
 
+/** Every user in these tests has the same password. */
+const val PASSWORD = "a long password"
+
 /** The disk of one device. Every client has its own, as two laptops would. */
 class MemoryDisk : BlobStorage {
 	private val files = mutableMapOf<String, ByteArray>()
@@ -57,12 +60,17 @@ class TestServer(
 	private val users: UserRepository,
 	val queue: RecordingQueue,
 ) {
-	/** A new device with a new account. Its handle is `<username>@server`. */
-	suspend fun newUser(username: String): VeilClient {
+	/** Opens the app on this disk. Doing it again with the same disk is a restart. */
+	suspend fun startApp(disk: MemoryDisk): VeilClient {
 		// few iterations, to keep the tests fast
-		val vault = PassphraseKeyVault.open(MemoryDisk(), "correct horse", iterations = 1_000)
-		val client = VeilClient(url, engine, vault)
-		val registration = client.register(username, "a long password", CURRENT_TERMS_VERSION, ageConfirmed = true)
+		val vault = PassphraseKeyVault.open(disk, "correct horse", iterations = 1_000)
+		return VeilClient(url, engine, vault)
+	}
+
+	/** A new account on this disk. Its handle is `<username>@server`. */
+	suspend fun newUser(username: String, disk: MemoryDisk = MemoryDisk()): VeilClient {
+		val client = startApp(disk)
+		val registration = client.register(username, PASSWORD, CURRENT_TERMS_VERSION, ageConfirmed = true)
 		assertEquals(Registration.Created("$username@server"), registration)
 		return client
 	}
