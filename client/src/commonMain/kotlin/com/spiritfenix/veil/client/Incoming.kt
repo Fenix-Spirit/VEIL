@@ -14,7 +14,7 @@ internal sealed interface Incoming {
 
 internal suspend fun Messenger.open(delivery: MessageDeliver): Incoming {
 	try {
-		val message = receive(delivery.from, delivery.payload, delivery.ephemeral) ?: return Incoming.AlreadyRead
+		val message = receive(delivery.from, delivery.payload, delivery.ephemeral) {} ?: return Incoming.AlreadyRead
 		return Incoming.Message(message)
 	} catch (e: Exception) {
 		return when (e) {

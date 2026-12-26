@@ -20,7 +20,12 @@ internal class Messenger(private val keys: KeyStore, private val conversations: 
 	/**
 	 * null being returned indicates that the payload was a replayed message. The caller must acknowledge the replayed message but not show it.
 	 */
-	suspend fun receive(contact: String, payload: Payload, ephemeral: Boolean = false): ByteArray? = mutex.withLock {
+	suspend fun receive(
+		contact: String,
+		payload: Payload,
+		ephemeral: Boolean = false,
+		beforeSaving: suspend (ByteArray) -> Unit = {},
+	): ByteArray? = mutex.withLock {
 		val all = conversations.loadAll(contact, ONLY_DEVICE)
 		val existing = if (payload.hdr.start != null) {
 			all.find { !it.startedByMe }
@@ -40,6 +45,7 @@ internal class Messenger(private val keys: KeyStore, private val conversations: 
 		} catch (e: RatchetError.Replay) {
 			return@withLock null
 		}
+		beforeSaving(plaintext)
 		conversations.save(contact, ONLY_DEVICE, conversation)
     	if (existing == null) {
 			conversation.usedPrekeyId?.let { keys.deleteOneTimePrekey(it) }
