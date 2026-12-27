@@ -1,3 +1,7 @@
+import com.spiritfenix.veil.client.HistoryStore
+import com.spiritfenix.veil.client.MAX_PLAINTEXT_BYTES
+import com.spiritfenix.veil.client.SendResult
+import com.spiritfenix.veil.client.StoredMessage
 import com.spiritfenix.veil.client.VeilClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -11,12 +15,18 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.test.fail
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Step C14b, part 4b: sending while there is no connection.
@@ -24,6 +34,8 @@ import kotlin.time.Duration.Companion.milliseconds
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class VeilClientSendTest {
+	private val bob = "bob@server"
+	private val disk = FakeDisk()
 	private val paths = mutableListOf<String>()
 
 	private val engine = MockEngine { request ->
@@ -31,14 +43,30 @@ class VeilClientSendTest {
 		if (request.url.encodedPath == "/v1/auth/register") accountCreated() else respond("", HttpStatusCode.NotFound)
 	}
 
-	private suspend fun newClient() = VeilClient("https://veil.test", engine, FakeDisk().openVault())
+	private suspend fun newClient() = VeilClient("https://veil.test", engine, disk.openVault())
+
+	private suspend fun registeredClient() = newClient().also {
+		it.register("alice", "correct horse", termsVersion = 1, ageConfirmed = true)
+	}
+
+	/** What the app would find after a restart. */
+	private suspend fun savedMessages(): List<StoredMessage> = HistoryStore(disk.openVault()).latest(bob, 50)
+
+	/** Waits in real time, because the browser encrypts outside of the fake clock. */
+	private suspend fun waitForSavedMessage(): StoredMessage {
+		val history = HistoryStore(disk.openVault())
+		repeat(500) {
+			history.latest(bob, 50).firstOrNull()?.let { return it }
+			withContext(Dispatchers.Default) { delay(10.milliseconds) }
+		}
+		fail("no message for $bob was saved")
+	}
 
 	@Test
 	fun withoutAConnectionSendWaitsAndUsesNothing() = runTest {
-		val client = newClient()
-		client.register("alice", "correct horse", termsVersion = 1, ageConfirmed = true)
+		val client = registeredClient()
 
-		val sending = launch { client.send("bob@server", "hi Bob") }
+		val sending = launch { client.send(bob, "hi Bob") }
 		advanceTimeBy(1.hours)
 		runCurrent()
 		// Ktor doesn't use the fake clock, so a request that shouldn't happen gets some real time to show up
@@ -53,6 +81,63 @@ class VeilClientSendTest {
 	@Test
 	fun sendingNeedsAnAccount() = runTest {
 		// without this check it would wait forever, because connect needs an account too
-		assertFailsWith<IllegalStateException> { newClient().send("bob@server", "hi Bob") }
+		assertFailsWith<IllegalStateException> { newClient().send(bob, "hi Bob") }
+
+		assertEquals(emptyList(), savedMessages())
+	}
+
+	// ---- step C16c, part 2a: the text is saved before anything else happens
+
+	@Test
+	fun theTextIsSavedWhileItWaitsForAConnection() = runTest {
+		val client = registeredClient()
+		val before = Clock.System.now().toEpochMilliseconds()
+
+		val sending = launch { client.send(bob, "hi Bob") }
+		val saved = waitForSavedMessage()
+		sending.cancelAndJoin() // the user closes the app
+
+		assertEquals(listOf(saved), savedMessages())
+		assertEquals("hi Bob", saved.text)
+		assertTrue(saved.fromMe)
+		assertFalse(saved.sent, "the server never confirmed it")
+		assertNull(saved.payload, "nothing is encrypted before there is a connection")
+		assertTrue(saved.timestampMillis in before..Clock.System.now().toEpochMilliseconds())
+	}
+
+	@Test
+	fun capitalLettersGoToTheSameChat() = runTest {
+		val client = registeredClient()
+
+		val sending = launch { client.send("Bob@Server", "hi Bob") }
+
+		assertEquals("hi Bob", waitForSavedMessage().text)
+		sending.cancelAndJoin()
+	}
+
+	@Test
+	fun aTextThatIsTooLongIsRefusedAndNotSaved() = runTest {
+		// "é" is one character but two bytes, and the limit counts bytes
+		val tooLong = "é".repeat(MAX_PLAINTEXT_BYTES / 2 + 1)
+		val client = registeredClient()
+
+		// real time, so that a send that waits for a connection fails here after 5 seconds
+		val result = withContext(Dispatchers.Default) {
+			withTimeout(5.seconds) { client.send(bob, tooLong) }
+		}
+
+		assertEquals<SendResult>(SendResult.TextTooLong, result)
+		assertEquals(emptyList(), savedMessages(), "it could never be sent, so it would stay in the chat forever")
+	}
+
+	@Test
+	fun theLongestAllowedTextIsAccepted() = runTest {
+		val longest = "é".repeat(MAX_PLAINTEXT_BYTES / 2)
+		val client = registeredClient()
+
+		val sending = launch { client.send(bob, longest) }
+
+		assertEquals(longest, waitForSavedMessage().text)
+		sending.cancelAndJoin()
 	}
 }

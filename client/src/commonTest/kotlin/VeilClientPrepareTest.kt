@@ -11,7 +11,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
@@ -54,8 +53,9 @@ class VeilClientPrepareTest {
 		val bobKeys = newOwnKeys()
 		val client = clientWith(bobKeys.asFetchedBundle()).registered()
 
-		val message = assertNotNull(client.prepare(bob, "hi Bob"))
+		val message = assertNotNull(client.prepare(bob, "hi Bob", "id 1"))
 
+		assertEquals("id 1", message.id, "the history already uses this id")
 		assertEquals(bob, message.to)
 		assertEquals(listOf(bob), bundleRequests)
 		assertEquals("hi Bob", messengerWith(bobKeys).receive(alice, message.payload)?.decodeToString())
@@ -66,11 +66,10 @@ class VeilClientPrepareTest {
 		val bobKeys = newOwnKeys()
 		val client = clientWith(bobKeys.asFetchedBundle()).registered()
 
-		val first = assertNotNull(client.prepare(bob, "one"))
-		val second = assertNotNull(client.prepare(bob, "two"))
+		val first = assertNotNull(client.prepare(bob, "one", "id 1"))
+		val second = assertNotNull(client.prepare(bob, "two", "id 2"))
 
 		assertEquals(listOf(bob), bundleRequests, "the bundle may only be fetched once")
-		assertNotEquals(first.id, second.id)
 		val bobsMessenger = messengerWith(bobKeys)
 		assertEquals("one", bobsMessenger.receive(alice, first.payload)?.decodeToString())
 		assertEquals("two", bobsMessenger.receive(alice, second.payload)?.decodeToString())
@@ -80,8 +79,8 @@ class VeilClientPrepareTest {
 	fun capitalLettersAreTheSameContact() = runTest {
 		val client = clientWith(newOwnKeys().asFetchedBundle()).registered()
 
-		val first = assertNotNull(client.prepare("Bob@Server", "one"))
-		assertNotNull(client.prepare(bob, "two"))
+		val first = assertNotNull(client.prepare("Bob@Server", "one", "id 1"))
+		assertNotNull(client.prepare(bob, "two", "id 2"))
 
 		assertEquals(bob, first.to)
 		assertEquals(listOf(bob), bundleRequests)
@@ -91,7 +90,7 @@ class VeilClientPrepareTest {
 	fun anUnknownContactGivesNull() = runTest {
 		val client = clientWith(bundle = null).registered()
 
-		assertNull(client.prepare("nobody@server", "hello?"))
+		assertNull(client.prepare("nobody@server", "hello?", "id 1"))
 	}
 
 	@Test
@@ -99,8 +98,8 @@ class VeilClientPrepareTest {
 		// the client asks for Bob, and the server answers with Carol
 		val client = clientWith(newOwnKeys().asFetchedBundle(handle = "carol@server")).registered()
 
-		assertFailsWith<RequestFailed> { client.prepare(bob, "only for Bob") }
-		assertFailsWith<RequestFailed> { client.prepare(bob, "only for Bob") }
+		assertFailsWith<RequestFailed> { client.prepare(bob, "only for Bob", "id 1") }
+		assertFailsWith<RequestFailed> { client.prepare(bob, "only for Bob", "id 1") }
 
 		assertEquals(listOf(bob, bob), bundleRequests, "no conversation may be saved, so it asks again")
 	}
@@ -109,7 +108,7 @@ class VeilClientPrepareTest {
 	fun preparingNeedsAnAccount() = runTest {
 		val client = clientWith(newOwnKeys().asFetchedBundle())
 
-		assertFailsWith<IllegalStateException> { client.prepare(bob, "hi") }
+		assertFailsWith<IllegalStateException> { client.prepare(bob, "hi", "id 1") }
 
 		assertEquals(emptyList(), bundleRequests)
 	}

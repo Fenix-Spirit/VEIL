@@ -10,6 +10,7 @@ import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlin.time.Clock
 import kotlin.uuid.Uuid
 
 sealed interface Registration {
@@ -26,6 +27,7 @@ sealed interface Login {
 sealed interface SendResult {
 	data object Sent: SendResult
 	data object UnknownContact: SendResult
+	data object TextTooLong: SendResult
 }
 
 class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
@@ -90,7 +92,7 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 		}
 	}
 
-	internal suspend fun prepare(handle: String, text: String): SendMessage? {
+	internal suspend fun prepare(handle: String, text: String, id: String): SendMessage? {
 		val session = checkNotNull(session.value) { "Register or log in before preparing" }
 		val contact = handle.lowercase()
 		if (!messenger.hasConversation(contact)) {
@@ -99,13 +101,17 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 			messenger.start(contact, bundle)
 		}
 		val payload = messenger.send(contact,text.encodeToByteArray())
-		return SendMessage(Uuid.random().toString(),contact, payload)
+		return SendMessage(id,contact, payload)
 	}
 
 	suspend fun send(handle: String, text: String): SendResult {
 		checkNotNull(session.value) { "Register or log in before sending" }
+		if (text.encodeToByteArray().size > MAX_PLAINTEXT_BYTES) return SendResult.TextTooLong
+		val contact = handle.lowercase()
+		val id = Uuid.random().toString()
+		history.append(contact, StoredMessage(id, true, Clock.System.now().toEpochMilliseconds(), text , false))
 		val client = relay.filterNotNull().first()
-		val res = prepare(handle, text) ?: return SendResult.UnknownContact
+		val res = prepare(contact, text, id) ?: return SendResult.UnknownContact
 		client.send(res)
 		return SendResult.Sent
 	}
