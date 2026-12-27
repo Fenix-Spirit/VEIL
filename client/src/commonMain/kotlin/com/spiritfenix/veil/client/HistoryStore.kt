@@ -3,6 +3,10 @@ package com.spiritfenix.veil.client
 import com.spiritfenix.veil.protocol.Payload
 import com.spiritfenix.veil.protocol.ProtocolJson
 import com.spiritfenix.veil.storage.vault.KeyVault
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
@@ -24,6 +28,10 @@ private class HistoryIndex(val v: Int = HISTORY_FORMAT_VERSION, val index: Map<S
 
 internal class HistoryStore(private val vault: KeyVault) {
 	private val mutex = Mutex()
+	private val _changes = MutableStateFlow(0)
+	val changes: StateFlow<Int> = _changes.asStateFlow()
+
+	private fun updateChanges() = _changes.update { it + 1 }
 	private suspend fun readIndex(): HistoryIndex {
 		val bytes = vault.get(HISTORY_INDEX_ID) ?: return HistoryIndex()
 		val decoded = ProtocolJson.decodeFromString<HistoryIndex>(bytes.decodeToString())
@@ -64,6 +72,7 @@ internal class HistoryStore(private val vault: KeyVault) {
 		vault.put(entry, ProtocolJson.encodeToString(message).encodeToByteArray())
 		val updated = index.index + (contact to ContactHistory(history.id, history.next + 1))
 		vault.put(HISTORY_INDEX_ID, ProtocolJson.encodeToString(HistoryIndex(index = updated)).encodeToByteArray())
+		updateChanges()
 	}
 
 	suspend fun latest(contact: String, limit: Int): List<StoredMessage> = mutex.withLock {
@@ -75,6 +84,7 @@ internal class HistoryStore(private val vault: KeyVault) {
 	suspend fun update(contact: String, id: String, change: (StoredMessage) -> StoredMessage) = mutex.withLock {
 		val [entry, message] = locate(contact, id) ?: error("No such message")
 		vault.put(entry, ProtocolJson.encodeToString(change(message)).encodeToByteArray())
+		updateChanges()
 	}
 
 	suspend fun find(contact: String, id: String): StoredMessage? = mutex.withLock {
@@ -84,6 +94,7 @@ internal class HistoryStore(private val vault: KeyVault) {
 	suspend fun remove(contact: String, id: String) = mutex.withLock {
 		val entry = locate(contact, id) ?: return@withLock
 		vault.destroy(entry.first)
+		updateChanges()
 		val histories = readIndex()
 		val history = histories.index[contact] ?: return@withLock
 		if (read(history, 1).isEmpty()) {
