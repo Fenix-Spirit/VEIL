@@ -45,6 +45,12 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 	private val relay = MutableStateFlow<RelayClient?>(null)
 	private val history = HistoryStore(vault)
 	private val sending = MutableStateFlow<Set<String>>(emptySet())
+	private val sessionStore = SessionStore(vault)
+
+	private suspend fun startSession(newSession: AuthResponse) {
+		sessionStore.save(newSession.refreshToken)
+		session.value = newSession
+	}
 
 	suspend fun register(username: String, password: String, termsVersion: Int, ageConfirmed: Boolean): Registration {
 		if (accountStore.load() != null) {
@@ -56,7 +62,7 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 		return when (result) {
 			is RegisterResult.Registered -> {
 				accountStore.save(Account(result.session.handle, result.session.deviceId))
-				session.value = result.session
+				startSession(result.session)
 				Registration.Created(result.session.handle)
 			}
 			is RegisterResult.UsernameTaken -> Registration.UsernameTaken
@@ -91,7 +97,7 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 					if (keyBundle?.identitySigningKey != keys.signing.publicKey.toBase64()) return Login.NoKeysOnThisDevice
 					accountStore.save(Account(login.session.handle, login.session.deviceId))
 				}
-				session.value = login.session
+				startSession(login.session)
 				Login.LoggedIn(login.session.handle)
 			}
 			is LoginResult.WrongCredentials -> Login.WrongCredentials
