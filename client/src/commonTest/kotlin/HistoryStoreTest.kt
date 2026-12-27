@@ -431,4 +431,22 @@ class HistoryStoreTest {
 
 		assertEquals(listOf<String?>("one"), store.texts(bob))
 	}
+
+	// ---- step C16d, part 2b: the last message of every chat
+
+	@Test
+	fun theLastMessagesAreFoundWithoutReadingWholeChats() = runTest {
+		val vault = RecordingVault(FakeDisk().openVault())
+		val store = HistoryStore(vault)
+		for (number in 1..30) {
+			store.append(bob, message("$number"))
+			store.append(carol, message("carol $number"))
+		}
+		vault.reads.clear()
+
+		val last = store.lastMessages()
+
+		assertEquals(mapOf(bob to message("30"), carol to message("carol 30")), last)
+		assertEquals(3, vault.reads.size, "one read for the index and one for each chat")
+	}
 }

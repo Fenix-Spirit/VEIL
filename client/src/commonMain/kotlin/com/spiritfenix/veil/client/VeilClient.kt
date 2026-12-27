@@ -162,4 +162,11 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 		val latest = history.latest(handle.lowercase(), limit)
 		return latest.map { it.toChatMessage(sending) }
 	}
+
+	suspend fun chats(): List<Chat> {
+		val sending = sending.value
+		return history.lastMessages().map { [contact, lastMessage] ->
+			Chat(contact, lastMessage.toChatMessage(sending))
+		}.sortedByDescending { it.lastMessage.timestampMillis }
+	}
 }

@@ -90,4 +90,11 @@ internal class HistoryStore(private val vault: KeyVault) {
 			vault.put(HISTORY_INDEX_ID, ProtocolJson.encodeToString(HistoryIndex(index = histories.index - contact)).encodeToByteArray())
 		}
 	}
+
+	suspend fun lastMessages(): Map<String, StoredMessage> = mutex.withLock {
+		val histories = readIndex()
+		histories.index.mapNotNull { [contact, history] ->
+			read(history, 1).firstOrNull()?.let { contact to it }
+		}.toMap()
+	}
 }
