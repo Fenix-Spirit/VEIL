@@ -124,7 +124,11 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 		val frame = if (message.payload != null) {
 			SendMessage(message.id, contact, message.payload)
 		} else {
-			val prepared = prepare(contact, checkNotNull(message.text), message.id) ?: return SendResult.UnknownContact
+			val prepared = prepare(contact, checkNotNull(message.text), message.id)
+				?: run {
+					history.remove(contact, message.id)
+					return SendResult.UnknownContact
+				}
 			history.update(contact, message.id) { it.copy(payload = prepared.payload) }
 			prepared
 		}

@@ -104,5 +104,7 @@ class FirstMessageTest {
 		goOnline(alice)
 
 		assertEquals(SendResult.UnknownContact, alice.send("nobody@server", "hello?"))
+
+		assertEquals(emptyList(), alice.messages("nobody@server", limit = 50), "a typing mistake must not create a chat")
 	}
 }

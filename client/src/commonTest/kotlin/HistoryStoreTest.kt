@@ -352,4 +352,83 @@ class HistoryStoreTest {
 		assertEquals(null, store.find(carol, "id of hi"), "that message is in another chat")
 		assertEquals(null, store.find(bob, "1"), "Bob's own message can't be sent again")
 	}
+
+	// ---- step C16d, part 2a: removing a message
+
+	@Test
+	fun aRemovedMessageIsGoneFromTheChatAndFromTheDisk() = runTest {
+		val disk = FakeDisk()
+		val store = HistoryStore(disk.openVault())
+		for (text in listOf("one", "two", "three")) store.append(bob, waiting(text))
+		val filesBefore = disk.files.size
+
+		store.remove(bob, "id of two")
+
+		assertEquals(listOf<String?>("one", "three"), HistoryStore(disk.openVault()).texts(bob))
+		assertEquals(filesBefore - 1, disk.files.size, "its entry must be destroyed, not only hidden")
+	}
+
+	@Test
+	fun removedMessagesDoNotCountForTheLimit() = runTest {
+		val store = HistoryStore(FakeDisk().openVault())
+		for (number in 1..5) store.append(bob, waiting("$number"))
+
+		store.remove(bob, "id of 4")
+		store.remove(bob, "id of 5")
+
+		assertEquals(listOf<String?>("2", "3"), store.texts(bob, limit = 2))
+	}
+
+	@Test
+	fun removingTheOnlyMessageForgetsTheContact() = runTest {
+		val vault = FakeDisk().openVault()
+		val store = HistoryStore(vault)
+		store.append(carol, waiting("hi Carol"))
+		store.append(bob, waiting("hi Bob"))
+
+		store.remove(bob, "id of hi Bob")
+
+		val index = assertNotNull(vault.get(HISTORY_INDEX_ID)).decodeToString()
+		assertFalse("bob" in index, "nothing may be left of a chat that never existed")
+		assertEquals(listOf<String?>("hi Carol"), store.texts(carol))
+		store.append(bob, waiting("hi again"))
+		assertEquals(listOf<String?>("hi again"), store.texts(bob))
+	}
+
+	@Test
+	fun aCrashWhileRemovingTheOnlyMessageLeavesAnEmptyChat() = runTest {
+		val disk = FakeDisk()
+		HistoryStore(disk.openVault()).append(bob, waiting("hi"))
+		// no write is allowed: the message is destroyed, but the index can't be changed
+		val crashing = HistoryStore(CrashingVault(disk.openVault(), allowedPuts = 0))
+		assertFailsWith<IllegalStateException> { crashing.remove(bob, "id of hi") }
+
+		val afterTheRestart = HistoryStore(disk.openVault())
+		assertEquals(emptyList(), afterTheRestart.texts(bob))
+		afterTheRestart.append(bob, waiting("hi again"))
+		assertEquals(listOf<String?>("hi again"), afterTheRestart.texts(bob))
+	}
+
+	@Test
+	fun removingMyMessageKeepsTheOneOfTheContactWithTheSameId() = runTest {
+		val store = HistoryStore(FakeDisk().openVault())
+		store.append(bob, waiting("hi Bob").copy(id = "1"))
+		store.append(bob, message("hi Alice").copy(id = "1"))
+
+		store.remove(bob, "1")
+
+		assertEquals(listOf<String?>("hi Alice"), store.texts(bob))
+	}
+
+	@Test
+	fun removingAMessageThatIsAlreadyGoneDoesNothing() = runTest {
+		val store = HistoryStore(FakeDisk().openVault())
+		store.append(bob, waiting("one"))
+		store.append(bob, waiting("two"))
+
+		repeat(2) { store.remove(bob, "id of two") }
+		store.remove(carol, "id of one")
+
+		assertEquals(listOf<String?>("one"), store.texts(bob))
+	}
 }

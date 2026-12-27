@@ -152,13 +152,13 @@ class VeilClientTransmitTest {
 	}
 
 	@Test
-	fun anUnknownContactSendsNothingAndChangesNothing() = runTest {
+	fun anUnknownContactSendsNothingAndLeavesNoChatBehind() = runTest {
 		val client = aliceWithAWaitingMessage(bundle = null)
 		val server = FakeServer(accepts = true)
 
 		assertEquals<SendResult>(SendResult.UnknownContact, client.transmit(bob, waiting, connectionTo(server)))
 
 		assertEquals(emptyList(), server.received)
-		assertEquals(waiting, saved())
+		assertEquals(emptyList(), HistoryStore(disk.openVault()).latest(bob, 50))
 	}
 }

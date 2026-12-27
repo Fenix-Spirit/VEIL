@@ -31,15 +31,15 @@ internal class HistoryStore(private val vault: KeyVault) {
 		return decoded
 	}
 	private suspend fun read(history: ContactHistory, limit: Int): List<StoredMessage> {
-		val numbers = maxOf(0, history.next - limit) until history.next
 		val result = mutableListOf<StoredMessage>()
-		for (i in numbers) {
+		for (i in history.next - 1 downTo 0) {
+			if (result.size == limit) break
 			val entry = "${history.id}-${i}"
 			val bytes = vault.get(entry) ?: continue
 			val decoded = ProtocolJson.decodeFromString<StoredMessage>(bytes.decodeToString())
 			result.add(decoded)
 		}
-		return result
+		return result.reversed()
 	}
 	private suspend fun locate(contact: String, id: String): Pair<String, StoredMessage>? {
 		val index = readIndex()
@@ -79,5 +79,15 @@ internal class HistoryStore(private val vault: KeyVault) {
 
 	suspend fun find(contact: String, id: String): StoredMessage? = mutex.withLock {
 		locate(contact, id)?.second
+	}
+
+	suspend fun remove(contact: String, id: String) = mutex.withLock {
+		val entry = locate(contact, id) ?: return@withLock
+		vault.destroy(entry.first)
+		val histories = readIndex()
+		val history = histories.index[contact] ?: return@withLock
+		if (read(history, 1).isEmpty()) {
+			vault.put(HISTORY_INDEX_ID, ProtocolJson.encodeToString(HistoryIndex(index = histories.index - contact)).encodeToByteArray())
+		}
 	}
 }
