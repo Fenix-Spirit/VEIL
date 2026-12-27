@@ -1,5 +1,6 @@
 package com.spiritfenix.veil.client
 
+import com.spiritfenix.veil.protocol.Payload
 import com.spiritfenix.veil.protocol.ProtocolJson
 import com.spiritfenix.veil.storage.vault.KeyVault
 import kotlinx.coroutines.sync.Mutex
@@ -11,7 +12,7 @@ private const val RECENT_MESSAGES = 20
 internal const val HISTORY_FORMAT_VERSION = 1
 internal const val HISTORY_INDEX_ID = "histories"
 @Serializable
-internal data class StoredMessage(val id: String, val fromMe: Boolean, val timestampMillis: Long, val text: String?, val v: Int = HISTORY_FORMAT_VERSION) {
+internal data class StoredMessage(val id: String, val fromMe: Boolean, val timestampMillis: Long, val text: String?, val sent: Boolean = true, val payload: Payload? = null, val v: Int = HISTORY_FORMAT_VERSION) {
 	override fun toString(): String {
 		return "StoredMessage(id='$id', fromMe=$fromMe, timestampMillis=$timestampMillis)"
 	}
@@ -56,5 +57,20 @@ internal class HistoryStore(private val vault: KeyVault) {
 		val histories = readIndex()
 		val history = histories.index[contact] ?: return@withLock emptyList()
 		read(history, limit)
+	}
+
+	suspend fun update(contact: String, id: String, change: (StoredMessage) -> StoredMessage) = mutex.withLock {
+		val index = readIndex()
+		val history = index.index[contact] ?: error("No such message")
+		for (number in history.next - 1 downTo 0) {
+			val entry = "${history.id}-${number}"
+			val bytes = vault.get(entry) ?: continue
+			val decoded = ProtocolJson.decodeFromString<StoredMessage>(bytes.decodeToString())
+			if (decoded.id == id && decoded.fromMe) {
+				vault.put(entry, ProtocolJson.encodeToString(change(decoded)).encodeToByteArray())
+				return@withLock
+			}
+		}
+		error("No such message")
 	}
 }

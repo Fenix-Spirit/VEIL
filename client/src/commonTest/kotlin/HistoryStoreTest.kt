@@ -1,6 +1,8 @@
 import com.spiritfenix.veil.client.HISTORY_INDEX_ID
 import com.spiritfenix.veil.client.HistoryStore
 import com.spiritfenix.veil.client.StoredMessage
+import com.spiritfenix.veil.protocol.Payload
+import com.spiritfenix.veil.protocol.PayloadHeader
 import com.spiritfenix.veil.storage.vault.KeyVault
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -204,5 +206,125 @@ class HistoryStoreTest {
 		store.append(bob, message("101"))
 
 		assertTrue(vault.reads.size <= 25, "it read ${vault.reads.size} entries to add one message")
+	}
+
+	// ---- step C16c, part 1: a sent message has a state, so a saved message must be able to change
+
+	private val payload = Payload(PayloadHeader(n = 0, suite = 1), ct = "AAAA")
+
+	/** A message of the user that the server didn't confirm yet. */
+	private fun waiting(text: String) = message(text, fromMe = true).copy(sent = false)
+
+	@Test
+	fun aReceivedMessageHasNothingLeftToSend() {
+		assertTrue(message("hi").sent)
+		assertEquals(null, message("hi").payload)
+	}
+
+	@Test
+	fun aWaitingMessageKeepsItsStateAndPayloadAfterARestart() = runTest {
+		val disk = FakeDisk()
+		val withoutPayload = waiting("one")
+		val withPayload = waiting("two").copy(payload = payload)
+		val store = HistoryStore(disk.openVault())
+		store.append(bob, withoutPayload)
+		store.append(bob, withPayload)
+
+		assertEquals(listOf(withoutPayload, withPayload), HistoryStore(disk.openVault()).latest(bob, 50))
+	}
+
+	@Test
+	fun anUpdateChangesOnlyThatMessageAndSurvivesARestart() = runTest {
+		val disk = FakeDisk()
+		val store = HistoryStore(disk.openVault())
+		val one = waiting("one")
+		val two = waiting("two")
+		val three = waiting("three")
+		for (message in listOf(one, two, three)) store.append(bob, message)
+
+		store.update(bob, two.id) { it.copy(sent = true) }
+
+		assertEquals(listOf(one, two.copy(sent = true), three), HistoryStore(disk.openVault()).latest(bob, 50))
+	}
+
+	@Test
+	fun anUpdateWritesOnlyTheEntryOfThatMessage() = runTest {
+		val vault = RecordingVault(FakeDisk().openVault())
+		val store = HistoryStore(vault)
+		val mine = waiting("hi")
+		store.append(bob, mine)
+		val entry = vault.writes.first()
+		vault.writes.clear()
+
+		store.update(bob, mine.id) { it.copy(sent = true) }
+
+		assertEquals(listOf(entry), vault.writes)
+	}
+
+	@Test
+	fun aContactWhoUsesTheIdOfMyMessageIsNotUpdated() = runTest {
+		val store = HistoryStore(FakeDisk().openVault())
+		val mine = waiting("hi Bob").copy(id = "1")
+		val his = message("hi Alice").copy(id = "1")
+		store.append(bob, mine)
+		store.append(bob, his) // newer than mine, so a search from the end meets it first
+
+		store.update(bob, "1") { it.copy(sent = true, payload = payload) }
+
+		assertEquals(listOf(mine.copy(sent = true, payload = payload), his), store.latest(bob, 50))
+	}
+
+	@Test
+	fun anOldMessageCanStillBeUpdated() = runTest {
+		// "not sent" can stay in the chat for days while the contact keeps writing
+		val store = HistoryStore(FakeDisk().openVault())
+		val mine = waiting("hi")
+		store.append(bob, mine)
+		for (number in 1..30) store.append(bob, message("$number"))
+
+		store.update(bob, mine.id) { it.copy(sent = true) }
+
+		assertEquals(mine.copy(sent = true), store.latest(bob, 50).first())
+	}
+
+	@Test
+	fun updatingANewMessageDoesNotReadTheWholeChat() = runTest {
+		val vault = RecordingVault(FakeDisk().openVault())
+		val store = HistoryStore(vault)
+		for (number in 1..30) store.append(bob, message("$number"))
+		val mine = waiting("hi")
+		store.append(bob, mine)
+		vault.reads.clear()
+
+		store.update(bob, mine.id) { it.copy(sent = true) }
+
+		assertTrue(vault.reads.size <= 3, "it read ${vault.reads.size} entries to change the newest message")
+	}
+
+	@Test
+	fun updatingAMessageThatDoesNotExistFails() = runTest {
+		val vault = RecordingVault(FakeDisk().openVault())
+		val store = HistoryStore(vault)
+		store.append(bob, waiting("hi"))
+		vault.writes.clear()
+
+		assertFailsWith<IllegalStateException> { store.update(bob, "another id") { it.copy(sent = true) } }
+		assertFailsWith<IllegalStateException> { store.update(carol, "id of hi") { it.copy(sent = true) } }
+
+		assertEquals(emptyList<String>(), vault.writes)
+	}
+
+	@Test
+	fun twoUpdatesAtTheSameTimeAreBothKept() = runTest {
+		val store = HistoryStore(SlowVault(FakeDisk().openVault()))
+		val mine = waiting("hi")
+		store.append(bob, mine)
+
+		coroutineScope {
+			launch { store.update(bob, mine.id) { it.copy(payload = payload) } }
+			launch { store.update(bob, mine.id) { it.copy(sent = true) } }
+		}
+
+		assertEquals(listOf(mine.copy(sent = true, payload = payload)), store.latest(bob, 50))
 	}
 }
