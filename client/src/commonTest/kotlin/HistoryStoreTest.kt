@@ -449,4 +449,95 @@ class HistoryStoreTest {
 		assertEquals(mapOf(bob to message("30"), carol to message("carol 30")), last)
 		assertEquals(3, vault.reads.size, "one read for the index and one for each chat")
 	}
+
+	// ---- step C16d, part 4a: unread messages
+
+	private suspend fun HistoryStore.unread(contact: String): Int = unreadCounts()[contact] ?: 0
+
+	@Test
+	fun onlyReceivedMessagesCanBeUnread() = runTest {
+		val store = HistoryStore(FakeDisk().openVault())
+		store.append(bob, message("hi Alice"))
+		store.append(bob, message("hi Bob", fromMe = true))
+		store.append(bob, message(null)) // it couldn't be read, but the user should still see that it came
+		store.append(carol, message("hi Carol", fromMe = true))
+
+		assertEquals(2, store.unread(bob))
+		assertEquals(0, store.unread(carol))
+	}
+
+	@Test
+	fun markingAsReadChangesOnlyThisChat() = runTest {
+		val store = HistoryStore(FakeDisk().openVault())
+		store.append(bob, message("from Bob"))
+		store.append(carol, message("from Carol"))
+
+		store.markAsRead(bob)
+
+		assertEquals(0, store.unread(bob))
+		assertEquals(1, store.unread(carol))
+		assertEquals(listOf<String?>("from Bob"), store.texts(bob))
+	}
+
+	@Test
+	fun aNewMessageDoesNotMakeTheOldOnesUnreadAgain() = runTest {
+		val store = HistoryStore(FakeDisk().openVault())
+		store.append(bob, message("one"))
+		store.append(bob, message("two"))
+		store.markAsRead(bob)
+
+		store.append(bob, message("three"))
+
+		assertEquals(1, store.unread(bob))
+	}
+
+	@Test
+	fun whatWasReadIsStillReadAfterARestart() = runTest {
+		val disk = FakeDisk()
+		val store = HistoryStore(disk.openVault())
+		store.append(bob, message("one"))
+		store.markAsRead(bob)
+		store.append(bob, message("two"))
+
+		assertEquals(1, HistoryStore(disk.openVault()).unread(bob))
+	}
+
+	@Test
+	fun aRemovedMessageDoesNotDisturbTheCount() = runTest {
+		val store = HistoryStore(FakeDisk().openVault())
+		store.append(bob, message("one"))
+		store.append(bob, waiting("two"))
+		store.append(bob, message("three"))
+
+		store.remove(bob, "id of two")
+
+		assertEquals(2, store.unread(bob))
+	}
+
+	@Test
+	fun markingAnUnknownChatAsReadLeavesNothingBehind() = runTest {
+		// for example, the user opens a new chat and writes nothing
+		val vault = RecordingVault(FakeDisk().openVault())
+		val store = HistoryStore(vault)
+
+		store.markAsRead(bob)
+
+		assertEquals(emptyList(), vault.writes)
+		assertEquals(0, store.unread(bob))
+	}
+
+	@Test
+	fun countingReadsOnlyTheUnreadMessages() = runTest {
+		val vault = RecordingVault(FakeDisk().openVault())
+		val store = HistoryStore(vault)
+		for (number in 1..30) store.append(bob, message("$number"))
+		store.markAsRead(bob)
+		store.append(bob, message("31"))
+		store.append(bob, message("32"))
+		vault.reads.clear()
+
+		assertEquals(2, store.unread(bob))
+
+		assertEquals(3, vault.reads.size, "one read for the index and one for each unread message")
+	}
 }

@@ -104,4 +104,19 @@ class HistoryChangesTest {
 
 		assertEquals(before, store.changes.value)
 	}
+
+	@Test
+	fun markingAsReadIsAChangeOnlyTheFirstTime() = runTest {
+		// the app will call this very often, for every list it draws
+		val store = HistoryStore(disk.openVault())
+		store.append(bob, message("1").copy(fromMe = false))
+		val unread = store.changes.value
+
+		store.markAsRead(bob)
+		val read = store.changes.value
+		assertNotEquals(unread, read)
+
+		store.markAsRead(bob)
+		assertEquals(read, store.changes.value, "nothing was unread any more")
+	}
 }
