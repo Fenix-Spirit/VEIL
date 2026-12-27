@@ -95,6 +95,15 @@ class SessionKeeperTest {
 	}
 
 	@Test
+	fun aSessionThatCannotBeSavedIsNotUsed() = realTimeTest {
+		val keeper = SessionKeeper(server.api, SessionStore(CrashingVault(disk.openVault(), allowedPuts = 0)))
+
+		assertFailsWith<IllegalStateException> { keeper.start(sessionNumber(0)) }
+
+		assertEquals(401, assertFailsWith<RequestFailed> { keeper.accessToken() }.status)
+	}
+
+	@Test
 	fun aRejectedTokenIsReplaced() = realTimeTest {
 		val keeper = loggedInKeeper()
 

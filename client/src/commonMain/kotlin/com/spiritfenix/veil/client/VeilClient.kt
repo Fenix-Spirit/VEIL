@@ -40,16 +40,14 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 	private val accountStore = AccountStore(vault)
 	private val api = ServerApi(serverAddress(serverUrl), engine)
 	private val suite = checkNotNull(CipherSuites.byId(1))
-	private val session = MutableStateFlow<AuthResponse?>(null)
 	private val messenger = Messenger(keyStore, ConversationStore(vault))
 	private val relay = MutableStateFlow<RelayClient?>(null)
 	private val history = HistoryStore(vault)
 	private val sending = MutableStateFlow<Set<String>>(emptySet())
-	private val sessionStore = SessionStore(vault)
+	private val sessions = SessionKeeper(api, SessionStore(vault))
 
-	private suspend fun startSession(newSession: AuthResponse) {
-		sessionStore.save(newSession.refreshToken)
-		session.value = newSession
+	private suspend fun checkLoggedIn() {
+		check(sessions.isLoggedIn()) {"Register or log in first"}
 	}
 
 	suspend fun register(username: String, password: String, termsVersion: Int, ageConfirmed: Boolean): Registration {
@@ -62,7 +60,7 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 		return when (result) {
 			is RegisterResult.Registered -> {
 				accountStore.save(Account(result.session.handle, result.session.deviceId))
-				startSession(result.session)
+				sessions.start(result.session)
 				Registration.Created(result.session.handle)
 			}
 			is RegisterResult.UsernameTaken -> Registration.UsernameTaken
@@ -70,8 +68,8 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 	}
 
 	suspend fun connect(onMessage: suspend (ReceivedMessage) -> Unit) {
-		val session = checkNotNull(session.value) { "Register or log in before connecting" }
-		val connection = api.openRelay(session.accessToken)
+		checkLoggedIn()
+		val connection = sessions.withToken{ api.openRelay(it) }
 		var client: RelayClient? = null
 		try {
 			client = RelayClient(connection, messenger, history) { delivery, incoming ->
@@ -97,7 +95,7 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 					if (keyBundle?.identitySigningKey != keys.signing.publicKey.toBase64()) return Login.NoKeysOnThisDevice
 					accountStore.save(Account(login.session.handle, login.session.deviceId))
 				}
-				startSession(login.session)
+				sessions.start(login.session)
 				Login.LoggedIn(login.session.handle)
 			}
 			is LoginResult.WrongCredentials -> Login.WrongCredentials
@@ -105,10 +103,10 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 	}
 
 	internal suspend fun prepare(handle: String, text: String, id: String): SendMessage? {
-		val session = checkNotNull(session.value) { "Register or log in before preparing" }
+		checkLoggedIn()
 		val contact = handle.lowercase()
 		if (!messenger.hasConversation(contact)) {
-			val bundle = api.fetchKeyBundle(session.accessToken, contact) ?: return null
+			val bundle = sessions.withToken { api.fetchKeyBundle(it, contact) } ?: return null
 			if (bundle.handle != contact) throw RequestFailed()
 			messenger.start(contact, bundle)
 		}
@@ -117,7 +115,7 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 	}
 
 	suspend fun send(handle: String, text: String): SendResult {
-		checkNotNull(session.value) { "Register or log in before sending" }
+		checkLoggedIn()
 		if (text.encodeToByteArray().size > MAX_PLAINTEXT_BYTES) return SendResult.TextTooLong
 		val contact = handle.lowercase()
 		val id = Uuid.random().toString()
@@ -147,7 +145,7 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 	}
 
 	suspend fun sendAgain(handle: String, id: String): SendResult {
-		checkNotNull(session.value) { "Register or log in before sending" }
+		checkLoggedIn()
 		val contact = handle.lowercase()
 		return onlyOnce(id) {
 			val stored = history.find(contact, id) ?: error("No such message")

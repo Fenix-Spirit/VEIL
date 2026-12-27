@@ -55,4 +55,8 @@ internal class SessionKeeper(private val api: ServerApi, private val store: Sess
 		val newToken = accessToken(token)
 		return request(newToken)
 	}
+
+	suspend fun isLoggedIn(): Boolean {
+		return store.load() != null
+	}
 }

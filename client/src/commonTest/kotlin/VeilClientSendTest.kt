@@ -202,6 +202,8 @@ class VeilClientSendTest {
 		val client = registeredClient()
 		saveEarlier(notSent)
 		val firstClick = launch { client.sendAgain(bob, notSent.id) }
+		// real time, because the browser reads the vault outside of the fake clock
+		withContext(Dispatchers.Default) { delay(100.milliseconds) }
 		runCurrent()
 
 		assertEquals<SendResult>(SendResult.AlreadySending, withoutWaiting { client.sendAgain(bob, notSent.id) })
@@ -229,6 +231,7 @@ class VeilClientSendTest {
 		val client = registeredClient()
 		saveEarlier(notSent)
 		val cancelled = launch { client.sendAgain(bob, notSent.id) }
+		withContext(Dispatchers.Default) { delay(100.milliseconds) }
 		runCurrent()
 		cancelled.cancelAndJoin()
 

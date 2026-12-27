@@ -1,10 +1,12 @@
 import com.spiritfenix.veil.client.Login
 import com.spiritfenix.veil.client.Registration
+import com.spiritfenix.veil.client.RequestFailed
 import com.spiritfenix.veil.client.SessionStore
 import com.spiritfenix.veil.client.VeilClient
 import com.spiritfenix.veil.protocol.ProtocolJson
 import com.spiritfenix.veil.protocol.restdtos.auth.AuthResponse
 import com.spiritfenix.veil.protocol.restdtos.auth.LoginRequest
+import com.spiritfenix.veil.protocol.restdtos.keys.FetchedKeyBundle
 import com.spiritfenix.veil.storage.vault.KeyVault
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
@@ -14,22 +16,41 @@ import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+
+/** Real time, because a refresh has a time limit (runTest would skip straight to the end of it). */
+private fun realTimeTest(test: suspend CoroutineScope.() -> Unit) = runTest { withContext(Dispatchers.Default, test) }
 
 /** A server whose refresh tokens say where they came from. */
 private class FakeSessionServer {
+	val paths = mutableListOf<String>()
 	var usernameIsTaken = false
+	var refusesRefreshes = false
+	var bobsBundle: FetchedKeyBundle? = null
+
+	/** The only access token that works now. Every new session gets another one. */
+	private var validAccessToken = "none yet"
+	private var sessions = 0
+
+	/** What happens after 30 minutes. */
+	fun expireAccessToken() { validAccessToken = "expired" }
 
 	private val engine = MockEngine { request ->
-		when (request.url.encodedPath) {
-			"/v1/auth/register" ->
+		val path = request.url.encodedPath
+		paths += path
+		when {
+			path == "/v1/auth/register" ->
 				if (usernameIsTaken) respond("", HttpStatusCode.Conflict)
 				else newSession("from-register", HttpStatusCode.Created)
-			"/v1/auth/login" -> {
+			path == "/v1/auth/login" -> {
 				val login = ProtocolJson.decodeFromString(
 					LoginRequest.serializer(),
 					request.body.toByteArray().decodeToString(),
@@ -37,28 +58,45 @@ private class FakeSessionServer {
 				if (login.password == "right") newSession("from-login", HttpStatusCode.OK)
 				else respond("", HttpStatusCode.Unauthorized)
 			}
-			else -> respond("", HttpStatusCode.NotFound)
+			path == "/v1/auth/refresh" ->
+				if (refusesRefreshes) respond("", HttpStatusCode.Unauthorized)
+				else newSession("from-refresh", HttpStatusCode.OK)
+			request.headers[HttpHeaders.Authorization] != "Bearer $validAccessToken" ->
+				respond("", HttpStatusCode.Unauthorized)
+			else -> {
+				val bundle = bobsBundle
+				if (bundle == null) respond("", HttpStatusCode.NotFound)
+				else respond(
+					ProtocolJson.encodeToString(FetchedKeyBundle.serializer(), bundle),
+					HttpStatusCode.OK,
+					headersOf(HttpHeaders.ContentType, "application/json"),
+				)
+			}
 		}
 	}
 
-	private fun MockRequestHandleScope.newSession(refreshToken: String, status: HttpStatusCode): HttpResponseData =
-		respond(
+	private fun MockRequestHandleScope.newSession(refreshToken: String, status: HttpStatusCode): HttpResponseData {
+		sessions++
+		validAccessToken = "access-$sessions"
+		return respond(
 			ProtocolJson.encodeToString(
 				AuthResponse.serializer(),
-				AuthResponse("alice@server", "d1", "access", refreshToken, 1800),
+				AuthResponse("alice@server", "d1", validAccessToken, refreshToken, 1800),
 			),
 			status,
 			headersOf(HttpHeaders.ContentType, "application/json"),
 		)
+	}
 
 	/** Starts the app. Calling it again with the same disk is a restart. */
 	fun startApp(vault: KeyVault) = VeilClient("https://veil.test", engine, vault)
 }
 
-/** Step C17b, part 2: every new session is saved before the app uses it. */
+/** Step C17b, parts 2 and 5b: every new session is saved, and requests renew it when they have to. */
 class VeilClientSessionTest {
 	private val server = FakeSessionServer()
 	private val disk = FakeDisk()
+	private val bob = "bob@server"
 
 	private suspend fun VeilClient.registerAlice() =
 		register("alice", "right", termsVersion = 1, ageConfirmed = true)
@@ -119,5 +157,47 @@ class VeilClientSessionTest {
 		val restarted = server.startApp(disk.openVault())
 		assertEquals<Login>(Login.LoggedIn("alice@server"), restarted.login("alice", "right"))
 		assertEquals("from-login", savedToken())
+	}
+
+	// ---- part 5b: requests use withToken
+
+	@Test
+	fun anExpiredAccessTokenIsRenewedWithoutAnError() = realTimeTest {
+		server.bobsBundle = newOwnKeys().asFetchedBundle()
+		val client = server.startApp(disk.openVault())
+		client.registerAlice()
+		server.paths.clear()
+
+		server.expireAccessToken()
+		assertNotNull(client.prepare(bob, "hi Bob", "id 1"))
+
+		assertEquals(listOf("/v1/keys/$bob", "/v1/auth/refresh", "/v1/keys/$bob"), server.paths)
+		assertEquals("from-refresh", savedToken())
+	}
+
+	@Test
+	fun afterARestartNoPasswordIsNeeded() = realTimeTest {
+		server.bobsBundle = newOwnKeys().asFetchedBundle()
+		server.startApp(disk.openVault()).registerAlice()
+		server.paths.clear()
+
+		assertNotNull(server.startApp(disk.openVault()).prepare(bob, "hi Bob", "id 1"))
+
+		// it knows that it has no access token, so it asks for one first
+		assertEquals(listOf("/v1/auth/refresh", "/v1/keys/$bob"), server.paths)
+	}
+
+	@Test
+	fun afterARefusedRefreshTheAppIsLoggedOut() = realTimeTest {
+		val client = server.startApp(disk.openVault())
+		client.registerAlice()
+		server.expireAccessToken()
+		server.refusesRefreshes = true
+
+		assertEquals(401, assertFailsWith<RequestFailed> { client.prepare(bob, "hi Bob", "id 1") }.status)
+
+		assertNull(savedToken())
+		val error = assertFailsWith<IllegalStateException> { client.connect { } }
+		assertEquals(true, "log in" in error.message.orEmpty(), "the error was: ${error.message}")
 	}
 }

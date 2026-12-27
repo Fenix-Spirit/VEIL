@@ -4,6 +4,7 @@ import com.spiritfenix.veil.client.KeyStore
 import com.spiritfenix.veil.client.Login
 import com.spiritfenix.veil.client.Registration
 import com.spiritfenix.veil.client.RequestFailed
+import com.spiritfenix.veil.client.SessionStore
 import com.spiritfenix.veil.client.VeilClient
 import com.spiritfenix.veil.protocol.ProtocolJson
 import com.spiritfenix.veil.protocol.restdtos.auth.AuthResponse
@@ -108,8 +109,10 @@ class VeilClientLoginTest {
 	private val server = FakeLoginServer()
 	private val disk = FakeDisk()
 
+	/** Without the saved session, as after 30 days: otherwise no password would be needed. */
 	private suspend fun registerAndRestart(): VeilClient {
 		server.startApp(disk.openVault()).register("alice", PASSWORD, termsVersion = 1, ageConfirmed = true)
+		SessionStore(disk.openVault()).delete()
 		return server.startApp(disk.openVault())
 	}
 

@@ -40,6 +40,28 @@ class RestartTest {
 		assertEquals("I'm back", aliceInbox.nextText())
 	}
 
+	/** Step C17b, part 5b: the saved session is renewed by the real server. */
+	@Test
+	fun afterARestartBobGoesOnlineWithoutHisPassword() = endToEnd { server ->
+		val bobsDisk = MemoryDisk()
+		val alice = server.newUser("alice")
+		server.newUser("bob", bobsDisk)
+		val aliceInbox = goOnline(alice)
+
+		// twice, because the second restart needs the token that the first one saved
+		repeat(2) { restart ->
+			val bob = server.startApp(bobsDisk)
+			val bobInbox = Channel<ReceivedMessage>(Channel.UNLIMITED)
+			val online = launch { bob.connect { bobInbox.send(it) } }
+
+			alice.send("bob@server", "hello $restart")
+			assertEquals("hello $restart", bobInbox.nextText())
+			bob.send("alice@server", "hi $restart")
+			assertEquals("hi $restart", aliceInbox.nextText())
+			online.cancelAndJoin()
+		}
+	}
+
 	@Test
 	fun aNewLaptopCannotTakeTheMessagesOfTheOldOne() = endToEnd { server ->
 		val alice = server.newUser("alice")
