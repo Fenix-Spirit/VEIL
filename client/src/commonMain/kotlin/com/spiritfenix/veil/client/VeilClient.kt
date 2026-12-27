@@ -109,10 +109,22 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 		if (text.encodeToByteArray().size > MAX_PLAINTEXT_BYTES) return SendResult.TextTooLong
 		val contact = handle.lowercase()
 		val id = Uuid.random().toString()
-		history.append(contact, StoredMessage(id, true, Clock.System.now().toEpochMilliseconds(), text , false))
+		val stored = StoredMessage(id, true, Clock.System.now().toEpochMilliseconds(), text , false)
+		history.append(contact, stored)
 		val client = relay.filterNotNull().first()
-		val res = prepare(contact, text, id) ?: return SendResult.UnknownContact
-		client.send(res)
+		return transmit(contact, stored, client)
+	}
+
+	internal suspend fun transmit(contact: String, message: StoredMessage, client: RelayClient): SendResult {
+		val frame = if (message.payload != null) {
+			SendMessage(message.id, contact, message.payload)
+		} else {
+			val prepared = prepare(contact, checkNotNull(message.text), message.id) ?: return SendResult.UnknownContact
+			history.update(contact, message.id) { it.copy(payload = prepared.payload) }
+			prepared
+		}
+		client.send(frame)
+		history.update(contact, message.id) { it.copy(sent = true, payload = null) }
 		return SendResult.Sent
 	}
 }
