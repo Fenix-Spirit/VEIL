@@ -27,7 +27,7 @@ kotlin {
 			api(project(":protocol"))
 			implementation(project(":crypto"))
 			api(project(":storage"))
-			implementation(libs.kotlinx.coroutines.core)
+			api(libs.kotlinx.coroutines.core)
 			api(libs.ktor.client.core)
 			implementation(libs.ktor.client.content.negotiation)
 			implementation(libs.ktor.serialization)

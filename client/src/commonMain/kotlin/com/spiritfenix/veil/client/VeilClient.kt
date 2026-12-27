@@ -7,7 +7,10 @@ import com.spiritfenix.veil.protocol.restdtos.auth.LoginRequest
 import com.spiritfenix.veil.protocol.restdtos.auth.RegisterRequest
 import com.spiritfenix.veil.storage.vault.KeyVault
 import io.ktor.client.engine.HttpClientEngine
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.getAndUpdate
@@ -168,5 +171,10 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 		return history.lastMessages().map { [contact, lastMessage] ->
 			Chat(contact, lastMessage.toChatMessage(sending))
 		}.sortedByDescending { it.lastMessage.timestampMillis }
+	}
+	fun watchMessages(handle: String, limit: Int): Flow<List<ChatMessage>> {
+		return combine(history.changes, sending) { _, _ ->
+			messages(handle, limit)
+		}.distinctUntilChanged()
 	}
 }
