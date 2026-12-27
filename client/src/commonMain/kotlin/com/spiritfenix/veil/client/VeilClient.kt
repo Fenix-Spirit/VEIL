@@ -172,6 +172,13 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 			Chat(contact, lastMessage.toChatMessage(sending))
 		}.sortedByDescending { it.lastMessage.timestampMillis }
 	}
+
+	fun watchChats(): Flow<List<Chat>> {
+		return combine(history.changes, sending) { _, _ ->
+			chats()
+		}.distinctUntilChanged()
+	}
+
 	fun watchMessages(handle: String, limit: Int): Flow<List<ChatMessage>> {
 		return combine(history.changes, sending) { _, _ ->
 			messages(handle, limit)

@@ -1,3 +1,4 @@
+import com.spiritfenix.veil.client.Chat
 import com.spiritfenix.veil.client.ChatMessage
 import com.spiritfenix.veil.client.MessageContent
 import com.spiritfenix.veil.client.MessageState
@@ -9,7 +10,7 @@ import kotlinx.coroutines.launch
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** Step C16d, part 3b: a chat that updates by itself, with real clients and the real server. */
+/** Step C16d, parts 3b and 3c: a chat and a list of chats that update by themselves, with the real server. */
 class LiveChatTest {
 
 	/** An open chat. Every list that the screen would draw goes to the returned channel. */
@@ -52,5 +53,38 @@ class LiveChatTest {
 
 		assertEquals(listOf(MessageState.WAITING), screen.nextStates())
 		assertEquals(emptyList(), screen.nextStates())
+	}
+
+	@Test
+	fun theNewestChatMovesToTheTop() = endToEnd { server ->
+		val alice = server.newUser("alice")
+		val bob = server.newUser("bob")
+		val carol = server.newUser("carol")
+		goOnline(alice)
+		goOnline(bob)
+		goOnline(carol)
+		val screen = Channel<List<Chat>>(Channel.UNLIMITED)
+		launch { alice.watchChats().collect { screen.send(it) } }
+		suspend fun nextChats() = screen.receive().map { it.contact to it.lastMessage.state }
+		assertEquals(emptyList(), nextChats())
+
+		carol.send("alice@server", "hello Alice")
+		assertEquals(listOf("carol@server" to MessageState.RECEIVED), nextChats())
+
+		alice.send("bob@server", "hello Bob")
+		assertEquals(
+			listOf("bob@server" to MessageState.WAITING, "carol@server" to MessageState.RECEIVED),
+			nextChats(),
+		)
+		assertEquals(
+			listOf("bob@server" to MessageState.SENT, "carol@server" to MessageState.RECEIVED),
+			nextChats(),
+		)
+
+		carol.send("alice@server", "are you there?")
+		assertEquals(
+			listOf("carol@server" to MessageState.RECEIVED, "bob@server" to MessageState.SENT),
+			nextChats(),
+		)
 	}
 }
