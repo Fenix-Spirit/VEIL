@@ -2,6 +2,7 @@ package com.spiritfenix.veil.client
 
 import com.spiritfenix.veil.protocol.restdtos.auth.AuthResponse
 import com.spiritfenix.veil.protocol.restdtos.auth.LoginRequest
+import com.spiritfenix.veil.protocol.restdtos.auth.RefreshRequest
 import com.spiritfenix.veil.protocol.restdtos.auth.RegisterRequest
 import com.spiritfenix.veil.protocol.restdtos.keys.FetchedKeyBundle
 import io.ktor.client.call.body
@@ -32,6 +33,10 @@ class RequestFailed(val status: Int? = null) : Exception("Request failed (status
 internal sealed interface LoginResult {
 	data class LoggedIn(val session: AuthResponse) : LoginResult
 	data object WrongCredentials : LoginResult
+}
+internal sealed interface RefreshResult {
+	data class Refreshed(val session: AuthResponse) : RefreshResult
+	data object Refused : RefreshResult
 }
 
 internal class ServerApi(private val serverUrl: String, engine: HttpClientEngine) {
@@ -98,6 +103,18 @@ internal class ServerApi(private val serverUrl: String, engine: HttpClientEngine
 			OK -> LoginResult.LoggedIn(response.body())
 			Unauthorized -> LoginResult.WrongCredentials
 
+			else -> throw RequestFailed(response.status.value)
+		}
+	}
+
+	suspend fun refresh(refreshToken: String): RefreshResult = request {
+		val response = client.post("/v1/auth/refresh") {
+			contentType(ContentType.Application.Json)
+			setBody(RefreshRequest(refreshToken))
+		}
+		when (response.status) {
+			OK -> RefreshResult.Refreshed(response.body())
+			Unauthorized -> RefreshResult.Refused
 			else -> throw RequestFailed(response.status.value)
 		}
 	}
