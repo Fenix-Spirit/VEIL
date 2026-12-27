@@ -60,4 +60,17 @@ class VeilClientWatchChatsTest {
 
 	private suspend fun Channel<List<Chat>>.nextChats(): List<Pair<String, MessageState>> =
 		receive().map { it.contact to it.lastMessage.state }
+
+	@Test
+	fun theBadgeDisappearsWhenTheChatIsRead() = runTest(timeout = 10.seconds) {
+		saveMessageFrom(bob, time = 1_000)
+		val client = newClient()
+		val screen = Channel<List<Chat>>(Channel.UNLIMITED)
+		backgroundScope.launch { client.watchChats().collect { screen.send(it) } }
+		assertEquals(1, screen.receive().single().unread)
+
+		client.markAsRead(bob)
+
+		assertEquals(0, screen.receive().single().unread)
+	}
 }

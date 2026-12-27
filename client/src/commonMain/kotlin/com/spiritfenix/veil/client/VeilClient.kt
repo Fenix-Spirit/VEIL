@@ -168,8 +168,9 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 
 	suspend fun chats(): List<Chat> {
 		val sending = sending.value
+		val unread = history.unreadCounts()
 		return history.lastMessages().map { [contact, lastMessage] ->
-			Chat(contact, lastMessage.toChatMessage(sending))
+			Chat(contact, lastMessage.toChatMessage(sending), unread[contact] ?: 0)
 		}.sortedByDescending { it.lastMessage.timestampMillis }
 	}
 
@@ -183,5 +184,9 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 		return combine(history.changes, sending) { _, _ ->
 			messages(handle, limit)
 		}.distinctUntilChanged()
+	}
+
+	suspend fun markAsRead(handle: String) {
+		history.markAsRead(handle.lowercase())
 	}
 }

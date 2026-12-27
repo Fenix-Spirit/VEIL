@@ -55,7 +55,7 @@ class VeilClientChatsTest {
 		save(bob, StoredMessage("2", fromMe = true, timestampMillis = 2_000, text = "hello", sent = false))
 
 		assertEquals(
-			listOf(Chat(bob, ChatMessage("2", 2_000, MessageContent.Text("hello"), MessageState.NOT_SENT))),
+			listOf(Chat(bob, ChatMessage("2", 2_000, MessageContent.Text("hello"), MessageState.NOT_SENT), unread = 1)),
 			newClient().chats(),
 		)
 		assertEquals(emptyList(), paths, "the list must open without the server")
@@ -112,5 +112,28 @@ class VeilClientChatsTest {
 
 		assertFalse("bob" in printed)
 		assertFalse("noon" in printed)
+	}
+
+	// ---- step C16d, part 4b: unread messages
+
+	@Test
+	fun everyChatSaysHowManyMessagesAreUnread() = runTest {
+		save(bob, received("one", time = 1_000))
+		save(bob, received("two", time = 2_000))
+		save(carol, StoredMessage("1", fromMe = true, timestampMillis = 3_000, text = "hi Carol"))
+
+		assertEquals(listOf(carol to 0, bob to 2), newClient().chats().map { it.contact to it.unread })
+	}
+
+	@Test
+	fun aChatCanBeMarkedAsReadAndTheServerNeverKnows() = runTest {
+		save(bob, received("hi", time = 1_000))
+		save(carol, received("hello", time = 2_000))
+		val client = newClient()
+
+		client.markAsRead("Bob@Server")
+
+		assertEquals(listOf(carol to 1, bob to 0), client.chats().map { it.contact to it.unread })
+		assertEquals(emptyList(), paths, "when somebody reads a message is nobody else's business")
 	}
 }
