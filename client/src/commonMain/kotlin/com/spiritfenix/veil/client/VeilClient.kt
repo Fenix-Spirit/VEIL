@@ -152,4 +152,10 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 			sending.getAndUpdate { it - id }
 		}
 	}
+
+	suspend fun messages(handle: String, limit: Int): List<ChatMessage> {
+		val sending = sending.value
+		val latest = history.latest(handle.lowercase(), limit)
+		return latest.map { it.toChatMessage(sending) }
+	}
 }
