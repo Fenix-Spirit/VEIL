@@ -20,6 +20,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -199,5 +207,62 @@ class VeilClientSessionTest {
 		assertNull(savedToken())
 		val error = assertFailsWith<IllegalStateException> { client.connect { } }
 		assertEquals(true, "log in" in error.message.orEmpty(), "the error was: ${error.message}")
+	}
+
+	// ---- part 6: the app watches who is logged in
+
+	/** Fails after 5 seconds instead of waiting forever for a value that never comes. */
+	private suspend fun Channel<String?>.next(): String? = withTimeout(5.seconds) { receive() }
+
+	@Test
+	fun aNewDeviceHasNobodyLoggedIn() = runTest {
+		assertNull(server.startApp(disk.openVault()).watchLogin().first())
+	}
+
+	@Test
+	fun afterARestartTheFirstValueIsTheHandle() = runTest {
+		server.startApp(disk.openVault()).registerAlice()
+		server.paths.clear()
+
+		// not null first: the app would show the login screen for a moment
+		assertEquals("alice@server", server.startApp(disk.openVault()).watchLogin().first())
+		assertEquals(emptyList(), server.paths, "the chats must open without internet too")
+	}
+
+	@Test
+	fun theScreenFollowsLoginAndRefusal() = realTimeTest {
+		val client = server.startApp(disk.openVault())
+		val screen = Channel<String?>(Channel.UNLIMITED)
+		val watching = launch { client.watchLogin().collect { screen.send(it) } }
+		assertNull(screen.next())
+
+		client.registerAlice()
+		assertEquals("alice@server", screen.next())
+
+		server.expireAccessToken()
+		server.refusesRefreshes = true
+		assertFailsWith<RequestFailed> { client.prepare(bob, "hi Bob", "id 1") }
+		assertNull(screen.next(), "back to the login screen")
+
+		client.login("alice", "right")
+		assertEquals("alice@server", screen.next())
+		watching.cancel()
+	}
+
+	@Test
+	fun aRenewedSessionChangesNothingOnTheScreen() = realTimeTest {
+		server.bobsBundle = newOwnKeys().asFetchedBundle()
+		val client = server.startApp(disk.openVault())
+		client.registerAlice()
+		val screen = Channel<String?>(Channel.UNLIMITED)
+		val watching = launch { client.watchLogin().collect { screen.send(it) } }
+		assertEquals("alice@server", screen.next())
+
+		server.expireAccessToken()
+		assertNotNull(client.prepare(bob, "hi Bob", "id 1"))
+		delay(100.milliseconds)
+
+		assertTrue(screen.tryReceive().isFailure, "the user must not notice a refresh")
+		watching.cancel()
 	}
 }

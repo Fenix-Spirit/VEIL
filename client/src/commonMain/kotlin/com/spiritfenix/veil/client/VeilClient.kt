@@ -2,7 +2,6 @@ package com.spiritfenix.veil.client
 
 import com.spiritfenix.veil.crypto.CipherSuites
 import com.spiritfenix.veil.protocol.SendMessage
-import com.spiritfenix.veil.protocol.restdtos.auth.AuthResponse
 import com.spiritfenix.veil.protocol.restdtos.auth.LoginRequest
 import com.spiritfenix.veil.protocol.restdtos.auth.RegisterRequest
 import com.spiritfenix.veil.storage.vault.KeyVault
@@ -14,6 +13,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.getAndUpdate
+import kotlinx.coroutines.flow.map
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
 
@@ -181,6 +181,15 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 	fun watchChats(): Flow<List<Chat>> {
 		return combine(history.changes, sending) { _, _ ->
 			chats()
+		}.distinctUntilChanged()
+	}
+
+	fun watchLogin(): Flow<String?> {
+		return sessions.changes.map {
+			if (sessions.isLoggedIn()) {
+				accountStore.load()?.handle
+			}
+			else null
 		}.distinctUntilChanged()
 	}
 

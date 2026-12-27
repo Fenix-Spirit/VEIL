@@ -2,6 +2,9 @@ package com.spiritfenix.veil.client
 
 import com.spiritfenix.veil.protocol.restdtos.auth.AuthResponse
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -12,9 +15,12 @@ import kotlin.time.Duration.Companion.seconds
 internal class SessionKeeper(private val api: ServerApi, private val store: SessionStore, private val answerTimeout: Duration = 10.seconds) {
 	private val mutex = Mutex()
 	private var current: String? = null
+	private val _changes = MutableStateFlow(0)
+	val changes = _changes.asStateFlow()
 
 	private suspend fun keep(session: AuthResponse) {
 		store.save(session.refreshToken)
+		_changes.update { it + 1 }
 		current = session.accessToken
 	}
 	private suspend fun refresh(): String {
@@ -27,6 +33,7 @@ internal class SessionKeeper(private val api: ServerApi, private val store: Sess
 			}
 			is RefreshResult.Refused -> {
 				store.delete()
+				_changes.update { it + 1 }
 				current = null
 				throw RequestFailed(401)
 			}
