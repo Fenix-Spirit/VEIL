@@ -1,0 +1,174 @@
+import com.spiritfenix.veil.client.RequestFailed
+import com.spiritfenix.veil.client.ServerApi
+import com.spiritfenix.veil.client.SessionKeeper
+import com.spiritfenix.veil.client.SessionStore
+import com.spiritfenix.veil.protocol.ProtocolJson
+import com.spiritfenix.veil.protocol.restdtos.auth.AuthResponse
+import com.spiritfenix.veil.protocol.restdtos.auth.RefreshRequest
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+
+private fun sessionNumber(n: Int) = AuthResponse("alice@server", "d1", "access-$n", "refresh-$n", 1800)
+
+/** Like the real server: every refresh token works once, and using one twice ends the whole login. */
+private class RotatingServer {
+	/** The refresh tokens that arrived, in order. */
+	val received = mutableListOf<String>()
+	var isDown = false
+	private var newest = 0
+	private var loggedOut = false
+
+	fun logOut() { loggedOut = true }
+
+	private val engine = MockEngine { request ->
+		if (isDown) throw IllegalStateException("no network")
+		val token = ProtocolJson.decodeFromString(
+			RefreshRequest.serializer(),
+			request.body.toByteArray().decodeToString(),
+		).refreshToken
+		received += token
+		if (token != "refresh-$newest") loggedOut = true
+		if (loggedOut) {
+			respond("", HttpStatusCode.Unauthorized)
+		} else {
+			newest++
+			respond(
+				ProtocolJson.encodeToString(AuthResponse.serializer(), sessionNumber(newest)),
+				HttpStatusCode.OK,
+				headersOf(HttpHeaders.ContentType, "application/json"),
+			)
+		}
+	}
+
+	val api = ServerApi("http://veil.test:8080", engine)
+}
+
+/** Step C17b, part 3: the one place that knows the access token, with one refresh at a time. */
+class SessionKeeperTest {
+	private val server = RotatingServer()
+	private val disk = FakeDisk()
+
+	/** Starts the app. Calling it again is a restart. */
+	private suspend fun newKeeper() = SessionKeeper(server.api, SessionStore(disk.openVault()))
+
+	private suspend fun loggedInKeeper() = newKeeper().also { it.start(sessionNumber(0)) }
+
+	private suspend fun savedToken(): String? = SessionStore(disk.openVault()).load()
+
+	@Test
+	fun afterLoggingInTheTokenIsReadyWithoutAskingTheServer() = runTest {
+		val keeper = loggedInKeeper()
+
+		assertEquals("access-0", keeper.accessToken())
+		assertEquals("refresh-0", savedToken())
+		assertEquals(emptyList(), server.received)
+	}
+
+	@Test
+	fun aRejectedTokenIsReplaced() = runTest {
+		val keeper = loggedInKeeper()
+
+		assertEquals("access-1", keeper.accessToken(rejected = "access-0"))
+
+		assertEquals("refresh-1", savedToken())
+		assertEquals("access-1", keeper.accessToken(), "the next request uses the new token at once")
+		assertEquals(listOf("refresh-0"), server.received)
+	}
+
+	@Test
+	fun theNextRefreshUsesTheNewRefreshToken() = runTest {
+		val keeper = loggedInKeeper()
+		keeper.accessToken(rejected = "access-0")
+
+		assertEquals("access-2", keeper.accessToken(rejected = "access-1"))
+
+		assertEquals(listOf("refresh-0", "refresh-1"), server.received)
+	}
+
+	@Test
+	fun requestsRejectedTogetherShareOneRefresh() = runTest {
+		val keeper = loggedInKeeper()
+
+		val tokens = List(10) { async { keeper.accessToken(rejected = "access-0") } }.awaitAll()
+
+		assertEquals(List(10) { "access-1" }, tokens)
+		assertEquals(listOf("refresh-0"), server.received)
+	}
+
+	@Test
+	fun aLateRejectionOfAnOldTokenDoesNotRefreshAgain() = runTest {
+		val keeper = loggedInKeeper()
+		keeper.accessToken(rejected = "access-0")
+
+		// a slow request, sent before the refresh, only now learns that access-0 is dead
+		assertEquals("access-1", keeper.accessToken(rejected = "access-0"))
+
+		assertEquals(listOf("refresh-0"), server.received)
+	}
+
+	@Test
+	fun afterARestartTheSavedTokenIsEnough() = runTest {
+		loggedInKeeper()
+
+		val restarted = newKeeper()
+
+		assertEquals("access-1", restarted.accessToken())
+		assertEquals("refresh-1", savedToken())
+	}
+
+	@Test
+	fun aRefusalDeletesTheSavedToken() = runTest {
+		val keeper = loggedInKeeper()
+		server.logOut()
+
+		assertEquals(401, assertFailsWith<RequestFailed> { keeper.accessToken(rejected = "access-0") }.status)
+		assertNull(savedToken())
+
+		// the old access token is forgotten too, and the server isn't asked a second time
+		assertEquals(401, assertFailsWith<RequestFailed> { keeper.accessToken() }.status)
+		assertEquals(listOf("refresh-0"), server.received)
+	}
+
+	@Test
+	fun aRefusalReachesEveryoneWaitingTogether() = runTest {
+		val keeper = loggedInKeeper()
+		server.logOut()
+
+		val statuses = List(10) {
+			async { assertFailsWith<RequestFailed> { keeper.accessToken(rejected = "access-0") }.status }
+		}.awaitAll()
+
+		assertEquals(List<Int?>(10) { 401 }, statuses)
+		assertEquals(listOf("refresh-0"), server.received)
+	}
+
+	@Test
+	fun withoutANetworkNothingIsLost() = runTest {
+		val keeper = loggedInKeeper()
+		server.isDown = true
+
+		assertNull(assertFailsWith<RequestFailed> { keeper.accessToken(rejected = "access-0") }.status)
+		assertEquals("refresh-0", savedToken())
+
+		server.isDown = false
+		assertEquals("access-1", keeper.accessToken(rejected = "access-0"))
+	}
+
+	@Test
+	fun withoutALoginNothingIsSent() = runTest {
+		assertEquals(401, assertFailsWith<RequestFailed> { newKeeper().accessToken() }.status)
+
+		assertEquals(emptyList(), server.received)
+	}
+}
