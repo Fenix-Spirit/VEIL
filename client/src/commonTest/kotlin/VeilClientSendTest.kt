@@ -140,4 +140,58 @@ class VeilClientSendTest {
 		assertEquals(longest, waitForSavedMessage().text)
 		sending.cancelAndJoin()
 	}
+
+	// ---- step C16c, part 3a: "try again" for a message that is already in the history
+
+	private val notSent = StoredMessage("id 1", fromMe = true, timestampMillis = 1_000, text = "hi Bob", sent = false)
+
+	private suspend fun saveEarlier(message: StoredMessage) = HistoryStore(disk.openVault()).append(bob, message)
+
+	/** In real time, so that a call that waits for a connection by mistake fails after 5 seconds. */
+	private suspend fun <T> withoutWaiting(call: suspend () -> T): T =
+		withContext(Dispatchers.Default) { withTimeout(5.seconds) { call() } }
+
+	@Test
+	fun tryingAgainWaitsForAConnectionAndAddsNoSecondMessage() = runTest {
+		val client = registeredClient()
+		saveEarlier(notSent)
+
+		val sending = launch { client.sendAgain("Bob@Server", notSent.id) }
+		advanceTimeBy(1.hours)
+		runCurrent()
+		withContext(Dispatchers.Default) { delay(100.milliseconds) }
+		runCurrent()
+
+		assertTrue(sending.isActive, "it must be waiting for a connection")
+		assertEquals(listOf(notSent), savedMessages())
+		sending.cancelAndJoin()
+	}
+
+	@Test
+	fun aMessageThatTheServerConfirmedIsNotSentAgain() = runTest {
+		val client = registeredClient()
+		saveEarlier(notSent.copy(sent = true))
+
+		assertEquals<SendResult>(SendResult.Sent, withoutWaiting { client.sendAgain(bob, notSent.id) })
+	}
+
+	@Test
+	fun tryingAgainNeedsAMessageThatExists() = runTest {
+		val client = registeredClient()
+
+		val error = assertFailsWith<IllegalStateException> { withoutWaiting { client.sendAgain(bob, "id 1") } }
+
+		// a timeout is an IllegalStateException too on the JVM, so the type alone proves nothing
+		assertTrue("No such message" in error.message.orEmpty(), "the error was: ${error.message}")
+	}
+
+	@Test
+	fun tryingAgainNeedsAnAccount() = runTest {
+		saveEarlier(notSent)
+		val client = newClient()
+
+		val error = assertFailsWith<IllegalStateException> { withoutWaiting { client.sendAgain(bob, notSent.id) } }
+
+		assertTrue("log in" in error.message.orEmpty(), "the error was: ${error.message}")
+	}
 }

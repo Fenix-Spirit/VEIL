@@ -327,4 +327,29 @@ class HistoryStoreTest {
 
 		assertEquals(listOf(mine.copy(sent = true, payload = payload)), store.latest(bob, 50))
 	}
+
+	// ---- step C16c, part 3a: "try again" has only the id of the message
+
+	@Test
+	fun myMessageCanBeFoundByItsIdAfterARestart() = runTest {
+		val disk = FakeDisk()
+		val mine = waiting("hi").copy(payload = payload)
+		val store = HistoryStore(disk.openVault())
+		store.append(bob, waiting("before"))
+		store.append(bob, mine)
+		store.append(bob, waiting("after"))
+
+		assertEquals(mine, HistoryStore(disk.openVault()).find(bob, mine.id))
+	}
+
+	@Test
+	fun findGivesNullWhenThereIsNoSuchMessage() = runTest {
+		val store = HistoryStore(FakeDisk().openVault())
+		store.append(bob, waiting("hi"))
+		store.append(bob, message("hi Alice").copy(id = "1"))
+
+		assertEquals(null, store.find(bob, "another id"))
+		assertEquals(null, store.find(carol, "id of hi"), "that message is in another chat")
+		assertEquals(null, store.find(bob, "1"), "Bob's own message can't be sent again")
+	}
 }

@@ -127,4 +127,12 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 		history.update(contact, message.id) { it.copy(sent = true, payload = null) }
 		return SendResult.Sent
 	}
+
+	suspend fun sendAgain(handle: String, id: String): SendResult {
+		checkNotNull(session.value) { "Register or log in before sending" }
+		val contact = handle.lowercase()
+		val stored = history.find(contact, id) ?: error("No such message")
+		if (stored.sent) return SendResult.Sent
+		return transmit(contact, stored, relay.filterNotNull().first())
+	}
 }

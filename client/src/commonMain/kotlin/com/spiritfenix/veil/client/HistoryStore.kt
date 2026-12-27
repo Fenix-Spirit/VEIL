@@ -41,6 +41,19 @@ internal class HistoryStore(private val vault: KeyVault) {
 		}
 		return result
 	}
+	private suspend fun locate(contact: String, id: String): Pair<String, StoredMessage>? {
+		val index = readIndex()
+		val history = index.index[contact] ?: return null
+		for (number in history.next - 1 downTo 0) {
+			val entry = "${history.id}-${number}"
+			val bytes = vault.get(entry) ?: continue
+			val decoded = ProtocolJson.decodeFromString<StoredMessage>(bytes.decodeToString())
+			if (decoded.id == id && decoded.fromMe) {
+				return entry to decoded
+			}
+		}
+		return null
+	}
 
 	suspend fun append(contact: String, message: StoredMessage) = mutex.withLock {
 		val index = readIndex()
@@ -50,7 +63,7 @@ internal class HistoryStore(private val vault: KeyVault) {
 		val entry = "${history.id}-${history.next}"
 		vault.put(entry, ProtocolJson.encodeToString(message).encodeToByteArray())
 		val updated = index.index + (contact to ContactHistory(history.id, history.next + 1))
-		vault.put(HISTORY_INDEX_ID,ProtocolJson.encodeToString(HistoryIndex(index = updated)).encodeToByteArray())
+		vault.put(HISTORY_INDEX_ID, ProtocolJson.encodeToString(HistoryIndex(index = updated)).encodeToByteArray())
 	}
 
 	suspend fun latest(contact: String, limit: Int): List<StoredMessage> = mutex.withLock {
@@ -60,17 +73,11 @@ internal class HistoryStore(private val vault: KeyVault) {
 	}
 
 	suspend fun update(contact: String, id: String, change: (StoredMessage) -> StoredMessage) = mutex.withLock {
-		val index = readIndex()
-		val history = index.index[contact] ?: error("No such message")
-		for (number in history.next - 1 downTo 0) {
-			val entry = "${history.id}-${number}"
-			val bytes = vault.get(entry) ?: continue
-			val decoded = ProtocolJson.decodeFromString<StoredMessage>(bytes.decodeToString())
-			if (decoded.id == id && decoded.fromMe) {
-				vault.put(entry, ProtocolJson.encodeToString(change(decoded)).encodeToByteArray())
-				return@withLock
-			}
-		}
-		error("No such message")
+		val [entry, message] = locate(contact, id) ?: error("No such message")
+		vault.put(entry, ProtocolJson.encodeToString(change(message)).encodeToByteArray())
+	}
+
+	suspend fun find(contact: String, id: String): StoredMessage? = mutex.withLock {
+		locate(contact, id)?.second
 	}
 }
