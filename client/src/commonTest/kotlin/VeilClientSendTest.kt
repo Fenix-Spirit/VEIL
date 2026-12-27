@@ -194,4 +194,67 @@ class VeilClientSendTest {
 
 		assertTrue("log in" in error.message.orEmpty(), "the error was: ${error.message}")
 	}
+
+	// ---- step C16c, part 3b: only one attempt per message at a time
+
+	@Test
+	fun clickingTwiceStartsOnlyOneAttempt() = runTest {
+		val client = registeredClient()
+		saveEarlier(notSent)
+		val firstClick = launch { client.sendAgain(bob, notSent.id) }
+		runCurrent()
+
+		assertEquals<SendResult>(SendResult.AlreadySending, withoutWaiting { client.sendAgain(bob, notSent.id) })
+		// the refused click must not end the claim of the first one
+		assertEquals<SendResult>(SendResult.AlreadySending, withoutWaiting { client.sendAgain(bob, notSent.id) })
+
+		assertTrue(firstClick.isActive, "the first click is still waiting for a connection")
+		firstClick.cancelAndJoin()
+	}
+
+	@Test
+	fun tryingAgainWhileTheFirstSendStillWaitsIsRefused() = runTest {
+		val client = registeredClient()
+		val sending = launch { client.send(bob, "hi Bob") }
+		val saved = waitForSavedMessage()
+
+		assertEquals<SendResult>(SendResult.AlreadySending, withoutWaiting { client.sendAgain(bob, saved.id) })
+
+		assertTrue(sending.isActive)
+		sending.cancelAndJoin()
+	}
+
+	@Test
+	fun afterAnAttemptEndsTheNextOneIsAllowed() = runTest {
+		val client = registeredClient()
+		saveEarlier(notSent)
+		val cancelled = launch { client.sendAgain(bob, notSent.id) }
+		runCurrent()
+		cancelled.cancelAndJoin()
+
+		val next = launch { client.sendAgain(bob, notSent.id) }
+		runCurrent()
+		withContext(Dispatchers.Default) { delay(100.milliseconds) }
+		runCurrent()
+
+		assertTrue(next.isActive, "it must wait for a connection, not be refused")
+		next.cancelAndJoin()
+	}
+
+	@Test
+	fun anotherMessageIsNotRefused() = runTest {
+		val client = registeredClient()
+		saveEarlier(notSent)
+		saveEarlier(notSent.copy(id = "id 2", text = "are you there?"))
+		val first = launch { client.sendAgain(bob, "id 1") }
+		val second = launch { client.sendAgain(bob, "id 2") }
+		runCurrent()
+		withContext(Dispatchers.Default) { delay(100.milliseconds) }
+		runCurrent()
+
+		assertTrue(first.isActive)
+		assertTrue(second.isActive, "it must wait for a connection, not be refused")
+		first.cancelAndJoin()
+		second.cancelAndJoin()
+	}
 }

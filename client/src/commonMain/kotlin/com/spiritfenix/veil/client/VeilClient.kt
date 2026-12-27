@@ -10,6 +10,7 @@ import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
 
@@ -28,6 +29,7 @@ sealed interface SendResult {
 	data object Sent: SendResult
 	data object UnknownContact: SendResult
 	data object TextTooLong: SendResult
+	data object AlreadySending: SendResult
 }
 
 class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
@@ -39,6 +41,7 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 	private val messenger = Messenger(keyStore, ConversationStore(vault))
 	private val relay = MutableStateFlow<RelayClient?>(null)
 	private val history = HistoryStore(vault)
+	private val sending = MutableStateFlow<Set<String>>(emptySet())
 
 	suspend fun register(username: String, password: String, termsVersion: Int, ageConfirmed: Boolean): Registration {
 		if (accountStore.load() != null) {
@@ -110,9 +113,11 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 		val contact = handle.lowercase()
 		val id = Uuid.random().toString()
 		val stored = StoredMessage(id, true, Clock.System.now().toEpochMilliseconds(), text , false)
-		history.append(contact, stored)
-		val client = relay.filterNotNull().first()
-		return transmit(contact, stored, client)
+		return onlyOnce(id) {
+			history.append(contact, stored)
+			val client = relay.filterNotNull().first()
+			transmit(contact, stored, client)
+		}
 	}
 
 	internal suspend fun transmit(contact: String, message: StoredMessage, client: RelayClient): SendResult {
@@ -131,8 +136,20 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 	suspend fun sendAgain(handle: String, id: String): SendResult {
 		checkNotNull(session.value) { "Register or log in before sending" }
 		val contact = handle.lowercase()
-		val stored = history.find(contact, id) ?: error("No such message")
-		if (stored.sent) return SendResult.Sent
-		return transmit(contact, stored, relay.filterNotNull().first())
+		return onlyOnce(id) {
+			val stored = history.find(contact, id) ?: error("No such message")
+			if (stored.sent) return@onlyOnce SendResult.Sent
+			transmit(contact, stored, relay.filterNotNull().first())
+		}
+	}
+
+	private suspend fun onlyOnce(id: String, attempt: suspend () -> SendResult): SendResult {
+		val before = sending.getAndUpdate { it + id }
+		if (id in before) return SendResult.AlreadySending
+		try {
+			return attempt()
+		} finally {
+			sending.getAndUpdate { it - id }
+		}
 	}
 }
