@@ -42,4 +42,17 @@ internal class SessionKeeper(private val api: ServerApi, private val store: Sess
 		current?.let { if (it != rejected) return it }
 		withContext(NonCancellable) { refresh() }
 	}
+
+	suspend fun <T> withToken(request: suspend (String) -> T): T {
+		val token = accessToken()
+		try {
+			return request(token)
+		} catch (e: RequestFailed) {
+			if (e.status != 401) {
+				throw e
+			}
+		}
+		val newToken = accessToken(token)
+		return request(newToken)
+	}
 }

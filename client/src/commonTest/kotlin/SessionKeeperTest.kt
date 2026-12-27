@@ -241,4 +241,100 @@ class SessionKeeperTest {
 		assertNull(error.status, "no answer is not a refusal")
 		assertEquals("refresh-0", savedToken())
 	}
+
+	// ---- part 5: running a request with the token
+
+	@Test
+	fun aRequestGetsTheCurrentToken() = realTimeTest {
+		val keeper = loggedInKeeper()
+
+		assertEquals("answer for access-0", keeper.withToken { token -> "answer for $token" })
+
+		assertEquals(emptyList(), server.received)
+	}
+
+	@Test
+	fun aRejectedRequestIsRepeatedWithTheNewToken() = realTimeTest {
+		val keeper = loggedInKeeper()
+		val used = mutableListOf<String>()
+
+		val answer = keeper.withToken { token ->
+			used += token
+			if (token == "access-0") throw RequestFailed(401)
+			"answer for $token"
+		}
+
+		assertEquals("answer for access-1", answer)
+		assertEquals(listOf("access-0", "access-1"), used)
+	}
+
+	@Test
+	fun aRequestIsRepeatedOnlyOnce() = realTimeTest {
+		val keeper = loggedInKeeper()
+		val used = mutableListOf<String>()
+
+		// a server that rejects even its own new token must not send the app into an endless loop
+		val error = assertFailsWith<RequestFailed> {
+			keeper.withToken<Unit> { token ->
+				used += token
+				throw RequestFailed(401)
+			}
+		}
+
+		assertEquals(401, error.status)
+		assertEquals(listOf("access-0", "access-1"), used)
+		assertEquals(listOf("refresh-0"), server.received)
+	}
+
+	@Test
+	fun otherProblemsAreNotRepeated() = realTimeTest {
+		val keeper = loggedInKeeper()
+
+		for (status in listOf(500, 404, null)) {
+			val used = mutableListOf<String>()
+
+			val error = assertFailsWith<RequestFailed> {
+				keeper.withToken<Unit> { token ->
+					used += token
+					throw RequestFailed(status)
+				}
+			}
+
+			assertEquals(status, error.status)
+			assertEquals(listOf("access-0"), used, "status $status says nothing about the token")
+		}
+		assertEquals(emptyList(), server.received)
+	}
+
+	@Test
+	fun whenTheRefreshIsRefusedTheRequestIsNotRepeated() = realTimeTest {
+		val keeper = loggedInKeeper()
+		server.logOut()
+		val used = mutableListOf<String>()
+
+		val error = assertFailsWith<RequestFailed> {
+			keeper.withToken<Unit> { token ->
+				used += token
+				throw RequestFailed(401)
+			}
+		}
+
+		assertEquals(401, error.status)
+		assertEquals(listOf("access-0"), used)
+	}
+
+	@Test
+	fun requestsRunSideBySide() = realTimeTest {
+		val keeper = loggedInKeeper()
+		val slowRequest = CompletableDeferred<Unit>()
+		val slow = async(start = CoroutineStart.UNDISPATCHED) { keeper.withToken { slowRequest.await() } }
+
+		try {
+			// the lock protects only the token: a slow request must not hold up the others
+			withTimeout(5.seconds) { assertEquals("access-0", keeper.withToken { it }) }
+		} finally {
+			slowRequest.complete(Unit)
+		}
+		slow.await()
+	}
 }
