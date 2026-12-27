@@ -1,10 +1,15 @@
 package com.spiritfenix.veil.client
 
 import com.spiritfenix.veil.protocol.restdtos.auth.AuthResponse
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
-internal class SessionKeeper(private val api: ServerApi, private val store: SessionStore) {
+internal class SessionKeeper(private val api: ServerApi, private val store: SessionStore, private val answerTimeout: Duration = 10.seconds) {
 	private val mutex = Mutex()
 	private var current: String? = null
 
@@ -12,15 +17,9 @@ internal class SessionKeeper(private val api: ServerApi, private val store: Sess
 		store.save(session.refreshToken)
 		current = session.accessToken
 	}
-
-	suspend fun start(session: AuthResponse) = mutex.withLock {
-		keep(session)
-	}
-
-	suspend fun accessToken(rejected: String? = null): String = mutex.withLock {
-		current?.let { if (it != rejected) return it }
+	private suspend fun refresh(): String {
 		val refreshToken = store.load() ?: throw RequestFailed(401)
-		val response = api.refresh(refreshToken)
+		val response = withTimeoutOrNull(answerTimeout) { api.refresh(refreshToken) } ?: throw RequestFailed()
 		when (response) {
 			is RefreshResult.Refreshed -> {
 				keep(response.session)
@@ -32,5 +31,15 @@ internal class SessionKeeper(private val api: ServerApi, private val store: Sess
 				throw RequestFailed(401)
 			}
 		}
+	}
+
+
+	suspend fun start(session: AuthResponse) = mutex.withLock {
+		keep(session)
+	}
+
+	suspend fun accessToken(rejected: String? = null): String = mutex.withLock {
+		current?.let { if (it != rejected) return it }
+		withContext(NonCancellable) { refresh() }
 	}
 }

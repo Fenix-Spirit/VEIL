@@ -11,13 +11,26 @@ import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+
+/** Real time, because a refresh has a time limit (runTest would skip straight to the end of it). */
+private fun realTimeTest(test: suspend CoroutineScope.() -> Unit) = runTest { withContext(Dispatchers.Default, test) }
 
 private fun sessionNumber(n: Int) = AuthResponse("alice@server", "d1", "access-$n", "refresh-$n", 1800)
 
@@ -26,6 +39,10 @@ private class RotatingServer {
 	/** The refresh tokens that arrived, in order. */
 	val received = mutableListOf<String>()
 	var isDown = false
+	/** While this is set and not completed, the server receives a request but doesn't answer. */
+	var gate: CompletableDeferred<Unit>? = null
+	/** Completed when the first request arrives. */
+	val arrived = CompletableDeferred<Unit>()
 	private var newest = 0
 	private var loggedOut = false
 
@@ -38,6 +55,8 @@ private class RotatingServer {
 			request.body.toByteArray().decodeToString(),
 		).refreshToken
 		received += token
+		arrived.complete(Unit)
+		gate?.await()
 		if (token != "refresh-$newest") loggedOut = true
 		if (loggedOut) {
 			respond("", HttpStatusCode.Unauthorized)
@@ -67,7 +86,7 @@ class SessionKeeperTest {
 	private suspend fun savedToken(): String? = SessionStore(disk.openVault()).load()
 
 	@Test
-	fun afterLoggingInTheTokenIsReadyWithoutAskingTheServer() = runTest {
+	fun afterLoggingInTheTokenIsReadyWithoutAskingTheServer() = realTimeTest {
 		val keeper = loggedInKeeper()
 
 		assertEquals("access-0", keeper.accessToken())
@@ -76,7 +95,7 @@ class SessionKeeperTest {
 	}
 
 	@Test
-	fun aRejectedTokenIsReplaced() = runTest {
+	fun aRejectedTokenIsReplaced() = realTimeTest {
 		val keeper = loggedInKeeper()
 
 		assertEquals("access-1", keeper.accessToken(rejected = "access-0"))
@@ -87,7 +106,7 @@ class SessionKeeperTest {
 	}
 
 	@Test
-	fun theNextRefreshUsesTheNewRefreshToken() = runTest {
+	fun theNextRefreshUsesTheNewRefreshToken() = realTimeTest {
 		val keeper = loggedInKeeper()
 		keeper.accessToken(rejected = "access-0")
 
@@ -97,7 +116,7 @@ class SessionKeeperTest {
 	}
 
 	@Test
-	fun requestsRejectedTogetherShareOneRefresh() = runTest {
+	fun requestsRejectedTogetherShareOneRefresh() = realTimeTest {
 		val keeper = loggedInKeeper()
 
 		val tokens = List(10) { async { keeper.accessToken(rejected = "access-0") } }.awaitAll()
@@ -107,7 +126,7 @@ class SessionKeeperTest {
 	}
 
 	@Test
-	fun aLateRejectionOfAnOldTokenDoesNotRefreshAgain() = runTest {
+	fun aLateRejectionOfAnOldTokenDoesNotRefreshAgain() = realTimeTest {
 		val keeper = loggedInKeeper()
 		keeper.accessToken(rejected = "access-0")
 
@@ -118,7 +137,7 @@ class SessionKeeperTest {
 	}
 
 	@Test
-	fun afterARestartTheSavedTokenIsEnough() = runTest {
+	fun afterARestartTheSavedTokenIsEnough() = realTimeTest {
 		loggedInKeeper()
 
 		val restarted = newKeeper()
@@ -128,7 +147,7 @@ class SessionKeeperTest {
 	}
 
 	@Test
-	fun aRefusalDeletesTheSavedToken() = runTest {
+	fun aRefusalDeletesTheSavedToken() = realTimeTest {
 		val keeper = loggedInKeeper()
 		server.logOut()
 
@@ -141,7 +160,7 @@ class SessionKeeperTest {
 	}
 
 	@Test
-	fun aRefusalReachesEveryoneWaitingTogether() = runTest {
+	fun aRefusalReachesEveryoneWaitingTogether() = realTimeTest {
 		val keeper = loggedInKeeper()
 		server.logOut()
 
@@ -154,7 +173,7 @@ class SessionKeeperTest {
 	}
 
 	@Test
-	fun withoutANetworkNothingIsLost() = runTest {
+	fun withoutANetworkNothingIsLost() = realTimeTest {
 		val keeper = loggedInKeeper()
 		server.isDown = true
 
@@ -166,9 +185,60 @@ class SessionKeeperTest {
 	}
 
 	@Test
-	fun withoutALoginNothingIsSent() = runTest {
+	fun withoutALoginNothingIsSent() = realTimeTest {
 		assertEquals(401, assertFailsWith<RequestFailed> { newKeeper().accessToken() }.status)
 
 		assertEquals(emptyList(), server.received)
+	}
+
+	// ---- part 4: cancelling
+
+	@Test
+	fun cancellingTheRequestDoesNotLoseTheNewSession() = realTimeTest {
+		val keeper = loggedInKeeper()
+		val gate = CompletableDeferred<Unit>()
+		server.gate = gate
+		val screen = launch { keeper.accessToken(rejected = "access-0") }
+		server.arrived.await()
+
+		// the user closes the screen while the server is answering: refresh-0 is already used up
+		screen.cancel()
+		gate.complete(Unit)
+		screen.join()
+
+		assertEquals("refresh-1", savedToken())
+		assertEquals("access-1", keeper.accessToken())
+		assertEquals(listOf("refresh-0"), server.received)
+	}
+
+	@Test
+	fun whoOnlyWaitsForTheRefreshCanBeCancelledAtOnce() = realTimeTest {
+		val keeper = loggedInKeeper()
+		val gate = CompletableDeferred<Unit>()
+		server.gate = gate
+		val refreshing = async { keeper.accessToken(rejected = "access-0") }
+		server.arrived.await()
+		// UNDISPATCHED: it runs until it waits for the lock, before the next line
+		val waiting = launch(start = CoroutineStart.UNDISPATCHED) { keeper.accessToken(rejected = "access-0") }
+
+		try {
+			withTimeout(5.seconds) { waiting.cancelAndJoin() }
+		} finally {
+			gate.complete(Unit)
+		}
+
+		assertEquals("access-1", refreshing.await())
+	}
+
+	@Test
+	fun aServerThatNeverAnswersDoesNotBlockForever() = realTimeTest {
+		loggedInKeeper()
+		val impatient = SessionKeeper(server.api, SessionStore(disk.openVault()), answerTimeout = 100.milliseconds)
+		server.gate = CompletableDeferred()
+
+		val error = withTimeout(5.seconds) { assertFailsWith<RequestFailed> { impatient.accessToken() } }
+
+		assertNull(error.status, "no answer is not a refusal")
+		assertEquals("refresh-0", savedToken())
 	}
 }
