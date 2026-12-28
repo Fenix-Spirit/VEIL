@@ -6,6 +6,7 @@ import com.spiritfenix.veil.protocol.restdtos.auth.LoginRequest
 import com.spiritfenix.veil.protocol.restdtos.auth.RegisterRequest
 import com.spiritfenix.veil.storage.vault.KeyVault
 import io.ktor.client.engine.HttpClientEngine
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
 
@@ -63,6 +65,17 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 		}
 	}
 
+	private suspend fun topUpPrekeys() {
+		try {
+			val count = sessions.withToken { api.prekeyCount(it) }
+			if (count >= 20) return
+			val keys = keyStore.addOneTimePrekeys(100 - count)
+			sessions.withToken { api.uploadPrekeys(it, keys) }
+		} catch (e: RequestFailed) {
+			//next connection tries again
+		}
+	}
+
 	internal suspend fun serve(connection: RelayConnection, onMessage: suspend (ReceivedMessage) -> Unit) {
 		var client: RelayClient? = null
 		try {
@@ -70,7 +83,10 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 				incoming.toReceived(delivery)?.let { onMessage(it) }
 			}
 			relay.value = client
-			client.run()
+			coroutineScope {
+				launch { topUpPrekeys() }
+				client.run()
+			}
 		} finally {
 			client?.let { relay.compareAndSet(it, null) }
 			connection.close()

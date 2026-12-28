@@ -77,8 +77,16 @@ class VeilClientResendTest {
 	private suspend fun registeredClient(): VeilClient {
 		val bundle = newOwnKeys().asFetchedBundle()
 		val engine = MockEngine { request ->
-			if (request.url.encodedPath == "/v1/auth/register") {
+			val path = request.url.encodedPath
+			if (path == "/v1/auth/register") {
 				accountCreated()
+			} else if (path == "/v1/keys/prekeys") {
+				// asked after connecting; a full pool, so nothing is uploaded
+				respond(
+					"""{"remaining":100}""",
+					HttpStatusCode.OK,
+					headersOf(HttpHeaders.ContentType, "application/json"),
+				)
 			} else {
 				bundleRequests.update { it + 1 }
 				respond(
