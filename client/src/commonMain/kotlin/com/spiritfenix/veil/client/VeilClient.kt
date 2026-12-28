@@ -1,6 +1,7 @@
 package com.spiritfenix.veil.client
 
 import com.spiritfenix.veil.crypto.CipherSuites
+import com.spiritfenix.veil.crypto.HandshakeFailed
 import com.spiritfenix.veil.protocol.SendMessage
 import com.spiritfenix.veil.protocol.restdtos.auth.LoginRequest
 import com.spiritfenix.veil.protocol.restdtos.auth.RegisterRequest
@@ -35,6 +36,8 @@ sealed interface SendResult {
 	data object UnknownContact: SendResult
 	data object TextTooLong: SendResult
 	data object AlreadySending: SendResult
+	data object UntrustedKeys: SendResult
+	data object NeedsNewerApp: SendResult
 }
 
 class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
@@ -174,11 +177,17 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 		val frame = if (message.payload != null) {
 			SendMessage(message.id, contact, message.payload)
 		} else {
-			val prepared = prepare(contact, checkNotNull(message.text), message.id)
-				?: run {
-					history.remove(contact, message.id)
-					return SendResult.UnknownContact
-				}
+			val prepared = try {
+				prepare(contact, checkNotNull(message.text), message.id)
+					?: run {
+						history.remove(contact, message.id)
+						return SendResult.UnknownContact
+					}
+			} catch (e: HandshakeFailed) {
+				return SendResult.UntrustedKeys
+			} catch (e: UnsupportedMessage) {
+				return SendResult.NeedsNewerApp
+			}
 			history.update(contact, message.id) { it.copy(payload = prepared.payload) }
 			prepared
 		}

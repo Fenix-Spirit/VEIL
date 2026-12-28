@@ -151,6 +151,32 @@ class VeilClientTransmitTest {
 		assertNull(bobsMessenger.receive(alice, accepting.received.single().payload), "Bob already has this one")
 	}
 
+	// ---- question 6: Bob's keys can't be used, so the message stays in the chat as not sent
+
+	@Test
+	fun badKeysSendNothingAndKeepTheMessage() = runTest {
+		// a real signature, but made by someone else
+		val someoneElses = newOwnKeys().asFetchedBundle().identityAgreementSignature
+		val client = aliceWithAWaitingMessage(newOwnKeys().asFetchedBundle().copy(identityAgreementSignature = someoneElses))
+		val server = FakeServer(accepts = true)
+
+		assertEquals<SendResult>(SendResult.UntrustedKeys, client.transmit(bob, waiting, connectionTo(server)))
+
+		assertEquals(emptyList(), server.received)
+		assertEquals(waiting, saved())
+	}
+
+	@Test
+	fun aSuiteThatTheAppDoesNotKnowNeedsANewerApp() = runTest {
+		val client = aliceWithAWaitingMessage(newOwnKeys().asFetchedBundle().copy(suite = 99))
+		val server = FakeServer(accepts = true)
+
+		assertEquals<SendResult>(SendResult.NeedsNewerApp, client.transmit(bob, waiting, connectionTo(server)))
+
+		assertEquals(emptyList(), server.received)
+		assertEquals(waiting, saved())
+	}
+
 	@Test
 	fun anUnknownContactSendsNothingAndLeavesNoChatBehind() = runTest {
 		val client = aliceWithAWaitingMessage(bundle = null)
