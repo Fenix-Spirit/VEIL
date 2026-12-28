@@ -6,7 +6,9 @@ import com.spiritfenix.veil.server.auth.Argon2PasswordHasher
 import com.spiritfenix.veil.server.auth.AuthConfig
 import com.spiritfenix.veil.server.auth.CURRENT_TERMS_VERSION
 import com.spiritfenix.veil.server.auth.UserRepository
+import com.spiritfenix.veil.server.keys.KeyDirectory
 import com.spiritfenix.veil.server.module
+import com.spiritfenix.veil.server.relay.Connection
 import com.spiritfenix.veil.server.relay.ConnectionRegistry
 import com.spiritfenix.veil.server.relay.EnqueueResult
 import com.spiritfenix.veil.server.relay.MessageQueue
@@ -21,6 +23,7 @@ import io.ktor.server.netty.Netty
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -30,7 +33,9 @@ import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.uuid.Uuid
 
 /** Every user in these tests has the same password. */
 const val PASSWORD = "a long password"
@@ -58,6 +63,8 @@ class TestServer(
 	private val url: String,
 	private val engine: HttpClientEngine,
 	private val users: UserRepository,
+	private val keys: KeyDirectory,
+	private val registry: ConnectionRegistry,
 	val queue: RecordingQueue,
 ) {
 	/** Opens the app on this disk. Doing it again with the same disk is a restart. */
@@ -76,10 +83,31 @@ class TestServer(
 	}
 
 	/** How many messages the server is holding for this user. */
-	suspend fun waitingFor(username: String): Int {
-		val user = assertNotNull(users.findUser(username), "$username has no account")
-		return queue.pending(user.uuid).size
+	suspend fun waitingFor(username: String): Int = queue.pending(userId(username)).size
+
+	suspend fun prekeysLeft(username: String): Int = keys.oneTimePrekeyCount(userId(username))
+
+	/** Hands out prekeys, as that many new contacts would. */
+	suspend fun useUpPrekeys(username: String, count: Int) {
+		val user = userId(username)
+		repeat(count) { keys.fetch(user) }
 	}
+
+	/** The user's connection, once there is one that is not [old]. */
+	suspend fun awaitConnection(username: String, old: Connection? = null): Connection {
+		val user = userId(username)
+		while (true) {
+			val connection = registry.find(user)
+			if (connection != null && connection !== old) return connection
+			delay(10.milliseconds)
+		}
+	}
+
+	/** The server closes the user's connection, and returns the one it closed. */
+	suspend fun disconnect(username: String): Connection = awaitConnection(username).also { it.close() }
+
+	private suspend fun userId(username: String): Uuid =
+		assertNotNull(users.findUser(username), "$username has no account").uuid
 }
 
 /**
@@ -87,11 +115,15 @@ class TestServer(
  *
  * It uses `runBlocking` and not `runTest`, because the network needs real time.
  */
-fun endToEnd(test: suspend CoroutineScope.(TestServer) -> Unit): Unit = runBlocking {
+fun endToEnd(
+	accessLifetime: Duration = Duration.ofMinutes(15),
+	test: suspend CoroutineScope.(TestServer) -> Unit,
+): Unit = runBlocking {
 	val hasher = Argon2PasswordHasher(memoryKiB = 64, iterations = 1, parallelism = 1)
 	val dummyHash = hasher.hash("dummy-password")
 	val stores = storesFor("memory")
 	val recordingQueue = RecordingQueue(stores.queue)
+	val registry = ConnectionRegistry()
 
 	val server = embeddedServer(Netty, port = 0, host = "127.0.0.1") {
 		module(
@@ -99,10 +131,10 @@ fun endToEnd(test: suspend CoroutineScope.(TestServer) -> Unit): Unit = runBlock
 			sessions = stores.sessions,
 			keys = stores.keys,
 			hasher = hasher,
-			config = AuthConfig(Duration.ofMinutes(15), Duration.ofDays(30)),
+			config = AuthConfig(accessLifetime, Duration.ofDays(30)),
 			clock = Clock.systemUTC(),
 			dummyHash = dummyHash,
-			registry = ConnectionRegistry(),
+			registry = registry,
 			queue = recordingQueue,
 			accounts = stores.accounts,
 		)
@@ -112,7 +144,8 @@ fun endToEnd(test: suspend CoroutineScope.(TestServer) -> Unit): Unit = runBlock
 		server.start(wait = false)
 		// port 0 means "any free port", so the real number is only known now
 		val port = server.engine.resolvedConnectors().first().port
-		val testServer = TestServer("http://127.0.0.1:$port", engine, stores.users, recordingQueue)
+		val testServer =
+			TestServer("http://127.0.0.1:$port", engine, stores.users, stores.keys, registry, recordingQueue)
 		withTimeout(30.seconds) {
 			test(testServer)
 			// closes the connections opened by goOnline, which would run forever
