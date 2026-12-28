@@ -55,7 +55,7 @@ internal class RelayClient(
 				}
 			}
 		} finally {
-			waiting.value.forEach { it.value.complete(false) }
+			waiting.value.forEach { it.value.completeExceptionally(ConnectionLost()) }
 		}
 	}
 }

@@ -1,3 +1,4 @@
+import com.spiritfenix.veil.client.ConnectionLost
 import com.spiritfenix.veil.client.RelayClient
 import com.spiritfenix.veil.client.RelayConnection
 import com.spiritfenix.veil.client.RequestFailed
@@ -20,6 +21,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
@@ -96,8 +98,9 @@ class RelayClientSendTest {
 			session.serverSends(ErrorFrame("m1", ErrorCode.TOO_MANY_REQUESTS, retryable = true))
 		}
 
-		assertFailsWith<RequestFailed> { client.send(message("m1")) }
+		val error = assertFailsWith<RequestFailed> { client.send(message("m1")) }
 
+		assertFalse(error is ConnectionLost, "the server refused it: sending it again would not help")
 		assertTrue(currentTime < 10_000, "it must not wait for the timeout")
 	}
 
@@ -105,8 +108,9 @@ class RelayClientSendTest {
 	fun noAnswerFailsAfterTheTimeout() = runTest {
 		val client = runningClient(FakeWebSocketSession())
 
-		assertFailsWith<RequestFailed> { client.send(message("m1")) }
+		val error = assertFailsWith<RequestFailed> { client.send(message("m1")) }
 
+		assertFalse(error is ConnectionLost, "the connection is still open")
 		assertEquals(10_000, currentTime)
 	}
 
@@ -119,7 +123,7 @@ class RelayClientSendTest {
 			session.incoming.close()
 		}
 
-		assertFailsWith<RequestFailed> { client.send(message("m1")) }
+		assertFailsWith<ConnectionLost> { client.send(message("m1")) }
 
 		assertTrue(currentTime < 10_000, "nobody can answer any more")
 	}

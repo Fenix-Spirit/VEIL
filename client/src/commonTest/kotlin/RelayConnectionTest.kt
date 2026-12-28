@@ -1,3 +1,4 @@
+import com.spiritfenix.veil.client.ConnectionLost
 import com.spiritfenix.veil.client.RelayConnection
 import com.spiritfenix.veil.client.RequestFailed
 import com.spiritfenix.veil.protocol.Ack
@@ -51,7 +52,7 @@ class RelayConnectionTest {
 	fun sendingOnAClosedConnectionFails() = runTest {
 		session.outgoing.close()
 
-		assertFailsWith<RequestFailed> { connection.send(Ack("m1")) }
+		assertFailsWith<ConnectionLost> { connection.send(Ack("m1")) }
 	}
 
 	@Test
@@ -59,7 +60,7 @@ class RelayConnectionTest {
 		// Ktor cancels its own channels when a connection breaks. Nobody cancelled us.
 		session.outgoing.cancel()
 
-		assertFailsWith<RequestFailed> { connection.send(Ack("m1")) }
+		assertFailsWith<ConnectionLost> { connection.send(Ack("m1")) }
 	}
 
 	@Test

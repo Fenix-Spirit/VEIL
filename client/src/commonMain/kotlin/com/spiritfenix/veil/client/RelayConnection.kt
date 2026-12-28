@@ -26,7 +26,7 @@ internal class RelayConnection(private val session: WebSocketSession) {
 			if (e is CancellationException) {
 				currentCoroutineContext().ensureActive()
 			}
-			throw RequestFailed()
+			throw ConnectionLost()
 		}
 	}
 

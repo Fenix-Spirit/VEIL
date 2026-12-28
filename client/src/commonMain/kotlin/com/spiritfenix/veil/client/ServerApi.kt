@@ -29,7 +29,8 @@ internal sealed interface RegisterResult {
 	data class Registered(val session: AuthResponse) : RegisterResult
 	data object UsernameTaken : RegisterResult
 }
-class RequestFailed(val status: Int? = null) : Exception("Request failed (status $status)")
+open class RequestFailed(val status: Int? = null) : Exception("Request failed (status $status)")
+internal class ConnectionLost : RequestFailed()
 internal sealed interface LoginResult {
 	data class LoggedIn(val session: AuthResponse) : LoginResult
 	data object WrongCredentials : LoginResult
