@@ -6,6 +6,7 @@ import com.spiritfenix.veil.protocol.restdtos.auth.LoginRequest
 import com.spiritfenix.veil.protocol.restdtos.auth.RegisterRequest
 import com.spiritfenix.veil.storage.vault.KeyVault
 import io.ktor.client.engine.HttpClientEngine
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -50,6 +51,20 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 		check(sessions.isLoggedIn()) {"Register or log in first"}
 	}
 
+	private suspend fun serve(connection: RelayConnection, onMessage: suspend (ReceivedMessage) -> Unit) {
+		var client: RelayClient? = null
+		try {
+			client = RelayClient(connection, messenger, history) { delivery, incoming ->
+				incoming.toReceived(delivery)?.let { onMessage(it) }
+			}
+			relay.value = client
+			client.run()
+		} finally {
+			client?.let { relay.compareAndSet(it, null) }
+			connection.close()
+		}
+	}
+
 	suspend fun register(username: String, password: String, termsVersion: Int, ageConfirmed: Boolean): Registration {
 		if (accountStore.load() != null) {
 			return Registration.AccountAlreadyOnThisDevice
@@ -69,17 +84,18 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 
 	suspend fun connect(onMessage: suspend (ReceivedMessage) -> Unit) {
 		checkLoggedIn()
-		val connection = sessions.withToken{ api.openRelay(it) }
-		var client: RelayClient? = null
-		try {
-			client = RelayClient(connection, messenger, history) { delivery, incoming ->
-				incoming.toReceived(delivery)?.let { onMessage(it) }
+		var failures = 0
+		while (true) {
+			try {
+				val connection = sessions.withToken{ api.openRelay(it) }
+				failures = 0
+				serve(connection, onMessage)
+			} catch (e: RequestFailed) {
+				//if it fails tries again below}
 			}
-			relay.value = client
-			client.run()
-		} finally {
-			client?.let { relay.compareAndSet(it, null) }
-			connection.close()
+			if (!sessions.isLoggedIn()) return
+			delay(reconnectDelay(failures))
+			failures++
 		}
 	}
 

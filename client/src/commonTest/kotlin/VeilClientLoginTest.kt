@@ -21,9 +21,14 @@ import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import kotlin.time.Duration.Companion.seconds
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -38,6 +43,9 @@ private class FakeLoginServer {
 	val paths = mutableListOf<String>()
 	val logins = mutableListOf<LoginRequest>()
 	var keysRouteIsBroken = false
+
+	/** Completed when the client asks for the WebSocket. */
+	val socketTried = CompletableDeferred<Unit>()
 
 	/** The keys of alice@server, from the first registration. */
 	private var published: KeyBundle? = null
@@ -68,7 +76,10 @@ private class FakeLoginServer {
 			}
 			else ->
 				if (request.url.encodedPath.startsWith("/v1/keys/")) keyBundle()
-				else respond("this is not a WebSocket")
+				else {
+					socketTried.complete(Unit)
+					respond("this is not a WebSocket")
+				}
 		}
 	}
 
@@ -128,9 +139,12 @@ class VeilClientLoginTest {
 		val client = registerAndRestart()
 		client.login("alice", PASSWORD)
 
-		// MockEngine can't open a WebSocket, so trying to open one is as far as this test can see
+		// MockEngine can't open a WebSocket, so trying to open one is as far as this test can see.
+		// connect keeps trying until it is cancelled, so the test stops it after the first try.
 		withContext(Dispatchers.Default) {
-			assertFailsWith<RequestFailed> { client.connect { } }
+			val connecting = launch { client.connect { } }
+			withTimeout(5.seconds) { server.socketTried.await() }
+			connecting.cancelAndJoin()
 		}
 
 		assertEquals("/ws", server.paths.last())
