@@ -52,6 +52,34 @@ class KeyReplenishTest {
 		return taken
 	}
 
+	private suspend fun HttpClient.count(token: String?): HttpResponse =
+		get("/v1/keys/prekeys") {
+			if (token != null) bearerAuth(token)
+		}
+
+	@Test
+	fun askingForTheCountRequiresAToken() = testApplication {
+		application { testModule() }
+		val client = jsonClient()
+		client.register("alice", 1)
+		assertEquals(HttpStatusCode.Unauthorized, client.count(null).status)
+	}
+
+	@Test
+	fun theCountIsTheCallersOwnAndAskingHandsNothingOut() = testApplication {
+		application { testModule() }
+		val client = jsonClient()
+		val alice = client.register("alice", 3)
+		val bob = client.register("bob", 1)
+		client.get("/v1/keys/alice@server") { bearerAuth(bob.accessToken) }
+
+		val first = client.count(alice.accessToken)
+		assertEquals(HttpStatusCode.OK, first.status)
+		assertEquals(PrekeyCountResponse(2), first.body<PrekeyCountResponse>())
+		assertEquals(PrekeyCountResponse(2), client.count(alice.accessToken).body<PrekeyCountResponse>())
+		assertEquals(PrekeyCountResponse(1), client.count(bob.accessToken).body<PrekeyCountResponse>())
+	}
+
 	@Test
 	fun uploadingRequiresAToken() = testApplication {
 		application { testModule() }

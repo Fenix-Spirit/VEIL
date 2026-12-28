@@ -46,4 +46,11 @@ fun Route.keysRoutes(keys: KeyDirectory,users: UserRepository) {
 			call.respond(HttpStatusCode.OK, PrekeyCountResponse(count))
 		}
 	}
+	authenticate("session") {
+		get("/v1/keys/prekeys") {
+			val principal = call.principal<SessionPrincipal>()
+				?: return@get call.respond(HttpStatusCode.Unauthorized)
+			call.respond(HttpStatusCode.OK, PrekeyCountResponse(keys.oneTimePrekeyCount(principal.userId)))
+		}
+	}
 }
