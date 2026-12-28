@@ -17,6 +17,7 @@ internal class OwnKeys(
 	val signedPrekey: KeyPair,
 	val signedPrekeySignature: ByteArray,
 	val oneTimePrekeys: Map<Int, KeyPair>,
+	val nextPrekeyId: Int
 ) {
 	fun toKeyBundle(): KeyBundle {
 		return KeyBundle(
@@ -40,7 +41,22 @@ internal class OwnKeys(
 			signedPrekeyId = signedPrekeyId,
 			signedPrekey = signedPrekey,
 			signedPrekeySignature = signedPrekeySignature,
-			oneTimePrekeys = oneTimePrekeys - id
+			oneTimePrekeys = oneTimePrekeys - id,
+			nextPrekeyId = nextPrekeyId
+		)
+	}
+
+	fun withMorePrekeys(added: Map<Int, KeyPair>): OwnKeys {
+		return OwnKeys(
+			suiteId = suiteId,
+			signing = signing,
+			agreement = agreement,
+			agreementSignature = agreementSignature,
+			signedPrekeyId = signedPrekeyId,
+			signedPrekey = signedPrekey,
+			signedPrekeySignature = signedPrekeySignature,
+			oneTimePrekeys = oneTimePrekeys + added,
+			nextPrekeyId = nextPrekeyId + added.size
 		)
 	}
 
@@ -59,6 +75,7 @@ internal class OwnKeys(
 				signedPrekey = signedPrekey,
 				signedPrekeySignature = Handshake(suite).signKey(signing.privateKey, KeyRole.SIGNED_PREKEY, signedPrekey.publicKey),
 				oneTimePrekeys = oneTimePrekeys,
+				nextPrekeyId = oneTimePrekeyCount + 1
 			)
 		}
 	}

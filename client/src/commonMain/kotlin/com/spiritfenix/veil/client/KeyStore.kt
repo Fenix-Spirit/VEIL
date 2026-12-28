@@ -1,8 +1,10 @@
 package com.spiritfenix.veil.client
 
 import com.spiritfenix.veil.crypto.CipherSuite
+import com.spiritfenix.veil.crypto.CipherSuites
 import com.spiritfenix.veil.crypto.KeyPair
 import com.spiritfenix.veil.protocol.ProtocolJson
+import com.spiritfenix.veil.protocol.restdtos.keys.OneTimePrekey
 import com.spiritfenix.veil.storage.vault.KeyVault
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -32,6 +34,7 @@ private data class SavedOwnKeys(
 	val signedPrekey: SavedKeyPair,
 	val signedPrekeySignature: String,
 	val oneTimePrekeys: Map<Int, SavedKeyPair>,
+	val nextPrekeyId: Int,
 ) {
 	override fun toString(): String {
 		return "SavedOwnKeys()"
@@ -46,6 +49,7 @@ private fun SavedOwnKeys.toOwnKeys() = OwnKeys(
 	signedPrekey = signedPrekey.toKeyPair(),
 	signedPrekeySignature = signedPrekeySignature.base64ToBytes(),
 	oneTimePrekeys = oneTimePrekeys.mapValues { it.value.toKeyPair() },
+	nextPrekeyId = nextPrekeyId,
 )
 private fun OwnKeys.toSaved() = SavedOwnKeys(
 	suiteId = suiteId,
@@ -56,6 +60,7 @@ private fun OwnKeys.toSaved() = SavedOwnKeys(
 	signedPrekey = signedPrekey.toSaved(),
 	signedPrekeySignature = signedPrekeySignature.toBase64(),
 	oneTimePrekeys = oneTimePrekeys.mapValues { it.value.toSaved() },
+	nextPrekeyId = nextPrekeyId,
 )
 
 internal class KeyStore(private val vault: KeyVault) {
@@ -81,6 +86,15 @@ internal class KeyStore(private val vault: KeyVault) {
 		val keys = read() ?: return@withLock
 		if (id !in keys.oneTimePrekeys.keys) return@withLock
 		write(keys.withoutOneTimePrekey(id))
+	}
+
+	suspend fun addOneTimePrekeys(count: Int): List<OneTimePrekey> = mutex.withLock {
+		val keys = checkNotNull(read())
+		val suite = checkNotNull(CipherSuites.byId(keys.suiteId))
+		val first = keys.nextPrekeyId
+		val added = (first until first + count).associateWith { suite.agreement.generateKeyPair() }
+		write(keys.withMorePrekeys(added))
+		added.map { OneTimePrekey(it.key, it.value.publicKey.toBase64()) }
 	}
 
 	private suspend fun write(keys: OwnKeys) {
