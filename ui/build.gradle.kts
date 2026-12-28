@@ -12,7 +12,6 @@ kotlin {
 		minSdk = 29
 	}
 	jvm()
-	@OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
 	wasmJs {
 		browser()
 	}
