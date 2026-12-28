@@ -5,12 +5,16 @@ import com.spiritfenix.veil.protocol.restdtos.auth.LoginRequest
 import com.spiritfenix.veil.protocol.restdtos.auth.RefreshRequest
 import com.spiritfenix.veil.protocol.restdtos.auth.RegisterRequest
 import com.spiritfenix.veil.protocol.restdtos.keys.FetchedKeyBundle
+import com.spiritfenix.veil.protocol.restdtos.keys.OneTimePrekey
+import com.spiritfenix.veil.protocol.restdtos.keys.PrekeyCountResponse
+import com.spiritfenix.veil.protocol.restdtos.keys.ReplenishPrekeysRequest
 import io.ktor.client.call.body
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.websocket.webSocketSession
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
 import io.ktor.client.request.post
+import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode.Companion.Conflict
@@ -116,6 +120,28 @@ internal class ServerApi(private val serverUrl: String, engine: HttpClientEngine
 		when (response.status) {
 			OK -> RefreshResult.Refreshed(response.body())
 			Unauthorized -> RefreshResult.Refused
+			else -> throw RequestFailed(response.status.value)
+		}
+	}
+
+	suspend fun prekeyCount(accessToken: String): Int = request {
+		val response = client.get("/v1/keys/prekeys") {
+			bearerAuth(accessToken)
+		}
+		when (response.status) {
+			OK -> response.body<PrekeyCountResponse>().remaining
+			else -> throw RequestFailed(response.status.value)
+		}
+	}
+
+	suspend fun uploadPrekeys(accessToken: String, prekeys: List<OneTimePrekey>): Int = request {
+		val response = client.put("/v1/keys/prekeys") {
+			bearerAuth(accessToken)
+			contentType(ContentType.Application.Json)
+			setBody(ReplenishPrekeysRequest(prekeys))
+		}
+		when (response.status) {
+			OK -> response.body<PrekeyCountResponse>().remaining
 			else -> throw RequestFailed(response.status.value)
 		}
 	}
