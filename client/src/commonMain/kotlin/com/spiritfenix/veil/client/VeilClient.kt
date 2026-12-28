@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
@@ -51,7 +50,20 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 		check(sessions.isLoggedIn()) {"Register or log in first"}
 	}
 
-	private suspend fun serve(connection: RelayConnection, onMessage: suspend (ReceivedMessage) -> Unit) {
+	private suspend fun sendWhenConnected(contact: String, id: String): SendResult {
+		var lost: RelayClient? = null
+		while (true) {
+			val client = relay.first { it != null && it !== lost }
+			val message = checkNotNull(history.find(contact, id))
+			try {
+				return transmit(contact, message, client!!)
+			} catch (e: ConnectionLost) {
+				lost = client
+			}
+		}
+	}
+
+	internal suspend fun serve(connection: RelayConnection, onMessage: suspend (ReceivedMessage) -> Unit) {
 		var client: RelayClient? = null
 		try {
 			client = RelayClient(connection, messenger, history) { delivery, incoming ->
@@ -91,7 +103,7 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 				failures = 0
 				serve(connection, onMessage)
 			} catch (e: RequestFailed) {
-				//if it fails tries again below}
+				//if it fails tries again below
 			}
 			if (!sessions.isLoggedIn()) return
 			delay(reconnectDelay(failures))
@@ -138,8 +150,7 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 		val stored = StoredMessage(id, true, Clock.System.now().toEpochMilliseconds(), text , false)
 		return onlyOnce(id) {
 			history.append(contact, stored)
-			val client = relay.filterNotNull().first()
-			transmit(contact, stored, client)
+			sendWhenConnected(contact, id)
 		}
 	}
 
@@ -166,7 +177,7 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 		return onlyOnce(id) {
 			val stored = history.find(contact, id) ?: error("No such message")
 			if (stored.sent) return@onlyOnce SendResult.Sent
-			transmit(contact, stored, relay.filterNotNull().first())
+			sendWhenConnected(contact, id)
 		}
 	}
 
