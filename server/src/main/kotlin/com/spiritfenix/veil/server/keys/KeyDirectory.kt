@@ -25,4 +25,9 @@ interface KeyDirectory {
 	 * nothing is added when it returns null
 	 */
 	suspend fun addOneTimePrekeys(userId: Uuid, prekeys: List<OneTimePrekey>): Int?
+
+	/**
+	 * returns 0 if user does not exist
+	 */
+	suspend fun oneTimePrekeyCount(userId: Uuid): Int
 }

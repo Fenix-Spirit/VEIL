@@ -121,6 +121,43 @@ abstract class KeyDirectoryContract {
 	}
 
 	@Test
+	fun theCountFollowsWhatIsHandedOutAndAdded() = runTest {
+		val stores = newStores()
+		val user = stores.newUserId()
+		stores.keys.publish(user, bundle(3))
+		assertEquals(3, stores.keys.oneTimePrekeyCount(user))
+
+		stores.keys.fetch(user)
+		assertEquals(2, stores.keys.oneTimePrekeyCount(user))
+
+		stores.keys.addOneTimePrekeys(user, prekeys(10..11))
+		assertEquals(4, stores.keys.oneTimePrekeyCount(user))
+	}
+
+	@Test
+	fun countingHandsNothingOut() = runTest {
+		val stores = newStores()
+		val user = stores.newUserId()
+		stores.keys.publish(user, bundle(2))
+
+		repeat(3) { assertEquals(2, stores.keys.oneTimePrekeyCount(user)) }
+
+		assertEquals(prekeys(1..2).toSet(), stores.keys.drain(user).toSet())
+	}
+
+	@Test
+	fun eachUserHasTheirOwnCountAndWithoutKeysItIsZero() = runTest {
+		val stores = newStores()
+		val alice = stores.newUserId("alice")
+		val bob = stores.newUserId("bob")
+		stores.keys.publish(alice, bundle(2, "alice"))
+
+		assertEquals(2, stores.keys.oneTimePrekeyCount(alice))
+		assertEquals(0, stores.keys.oneTimePrekeyCount(bob))
+		assertEquals(0, stores.keys.oneTimePrekeyCount(Uuid.random()))
+	}
+
+	@Test
 	fun parallelFetchesNeverHandOutTheSamePrekeyTwice() = runBlocking<Unit> {
 		val stores = newStores()
 		repeat(5) { round ->

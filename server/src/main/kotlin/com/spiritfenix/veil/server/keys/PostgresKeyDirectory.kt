@@ -109,4 +109,10 @@ class PostgresKeyDirectory(private val database: Database): KeyDirectory {
 			OneTimePrekeys.selectAll().where { OneTimePrekeys.userId eq userId }.count().toInt()
 		}
 	}
+
+	override suspend fun oneTimePrekeyCount(userId: Uuid): Int = withContext(Dispatchers.IO) {
+		transaction(database) {
+			OneTimePrekeys.selectAll().where { OneTimePrekeys.userId eq userId }.count().toInt()
+		}
+	}
 }
