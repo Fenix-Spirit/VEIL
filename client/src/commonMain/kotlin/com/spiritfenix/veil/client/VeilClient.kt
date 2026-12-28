@@ -236,6 +236,10 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 		}.distinctUntilChanged()
 	}
 
+	fun watchConnection(): Flow<Boolean> {
+		return relay.map { it != null }.distinctUntilChanged()
+	}
+
 	fun watchMessages(handle: String, limit: Int): Flow<List<ChatMessage>> {
 		return combine(history.changes, sending) { _, _ ->
 			messages(handle, limit)
