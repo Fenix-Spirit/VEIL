@@ -1,5 +1,8 @@
-package com.spiritfenix.veil.client
+package com.spiritfenix.veil.client.auth
 
+import com.spiritfenix.veil.client.net.RefreshResult
+import com.spiritfenix.veil.client.net.RequestFailed
+import com.spiritfenix.veil.client.net.ServerApi
 import com.spiritfenix.veil.protocol.restdtos.auth.AuthResponse
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow

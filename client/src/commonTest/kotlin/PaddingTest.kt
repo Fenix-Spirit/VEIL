@@ -1,7 +1,7 @@
-import com.spiritfenix.veil.client.InvalidPadding
-import com.spiritfenix.veil.client.MAX_PLAINTEXT_BYTES
-import com.spiritfenix.veil.client.pad
-import com.spiritfenix.veil.client.unpad
+import com.spiritfenix.veil.client.conversation.InvalidPadding
+import com.spiritfenix.veil.client.conversation.MAX_PLAINTEXT_BYTES
+import com.spiritfenix.veil.client.conversation.pad
+import com.spiritfenix.veil.client.conversation.unpad
 import kotlin.test.*
 
 /**

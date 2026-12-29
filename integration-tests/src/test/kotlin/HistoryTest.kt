@@ -1,6 +1,6 @@
 import com.spiritfenix.veil.client.Login
-import com.spiritfenix.veil.client.MessageContent
-import com.spiritfenix.veil.client.MessageState
+import com.spiritfenix.veil.client.conversation.MessageContent
+import com.spiritfenix.veil.client.chat.MessageState
 import com.spiritfenix.veil.client.SendResult
 import com.spiritfenix.veil.client.VeilClient
 import kotlinx.coroutines.cancelAndJoin

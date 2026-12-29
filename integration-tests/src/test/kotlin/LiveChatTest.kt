@@ -1,7 +1,7 @@
-import com.spiritfenix.veil.client.Chat
-import com.spiritfenix.veil.client.ChatMessage
-import com.spiritfenix.veil.client.MessageContent
-import com.spiritfenix.veil.client.MessageState
+import com.spiritfenix.veil.client.chat.Chat
+import com.spiritfenix.veil.client.chat.ChatMessage
+import com.spiritfenix.veil.client.conversation.MessageContent
+import com.spiritfenix.veil.client.chat.MessageState
 import com.spiritfenix.veil.client.SendResult
 import com.spiritfenix.veil.client.VeilClient
 import kotlinx.coroutines.CoroutineScope

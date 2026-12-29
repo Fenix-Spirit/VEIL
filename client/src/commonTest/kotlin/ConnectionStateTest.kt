@@ -1,4 +1,4 @@
-import com.spiritfenix.veil.client.RelayConnection
+import com.spiritfenix.veil.client.relay.RelayConnection
 import com.spiritfenix.veil.client.VeilClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond

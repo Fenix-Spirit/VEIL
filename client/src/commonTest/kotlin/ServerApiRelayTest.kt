@@ -1,5 +1,5 @@
-import com.spiritfenix.veil.client.RequestFailed
-import com.spiritfenix.veil.client.ServerApi
+import com.spiritfenix.veil.client.net.RequestFailed
+import com.spiritfenix.veil.client.net.ServerApi
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import kotlinx.coroutines.Dispatchers

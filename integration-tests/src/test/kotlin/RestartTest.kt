@@ -1,5 +1,5 @@
 import com.spiritfenix.veil.client.Login
-import com.spiritfenix.veil.client.ReceivedMessage
+import com.spiritfenix.veil.client.conversation.ReceivedMessage
 import com.spiritfenix.veil.client.Registration
 import com.spiritfenix.veil.server.auth.CURRENT_TERMS_VERSION
 import kotlinx.coroutines.cancelAndJoin

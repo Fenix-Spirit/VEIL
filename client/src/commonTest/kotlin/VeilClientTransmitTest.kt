@@ -1,9 +1,9 @@
-import com.spiritfenix.veil.client.HistoryStore
-import com.spiritfenix.veil.client.RelayClient
-import com.spiritfenix.veil.client.RelayConnection
-import com.spiritfenix.veil.client.RequestFailed
+import com.spiritfenix.veil.client.chat.HistoryStore
+import com.spiritfenix.veil.client.relay.RelayClient
+import com.spiritfenix.veil.client.relay.RelayConnection
+import com.spiritfenix.veil.client.net.RequestFailed
 import com.spiritfenix.veil.client.SendResult
-import com.spiritfenix.veil.client.StoredMessage
+import com.spiritfenix.veil.client.chat.StoredMessage
 import com.spiritfenix.veil.client.VeilClient
 import com.spiritfenix.veil.protocol.ClientFrame
 import com.spiritfenix.veil.protocol.ErrorCode

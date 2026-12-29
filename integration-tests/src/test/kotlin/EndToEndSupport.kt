@@ -1,5 +1,5 @@
-import com.spiritfenix.veil.client.MessageContent
-import com.spiritfenix.veil.client.ReceivedMessage
+import com.spiritfenix.veil.client.conversation.MessageContent
+import com.spiritfenix.veil.client.conversation.ReceivedMessage
 import com.spiritfenix.veil.client.Registration
 import com.spiritfenix.veil.client.VeilClient
 import com.spiritfenix.veil.server.auth.Argon2PasswordHasher

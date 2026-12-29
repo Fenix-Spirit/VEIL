@@ -1,7 +1,7 @@
-import com.spiritfenix.veil.client.ConnectionLost
-import com.spiritfenix.veil.client.RelayClient
-import com.spiritfenix.veil.client.RelayConnection
-import com.spiritfenix.veil.client.RequestFailed
+import com.spiritfenix.veil.client.net.ConnectionLost
+import com.spiritfenix.veil.client.relay.RelayClient
+import com.spiritfenix.veil.client.relay.RelayConnection
+import com.spiritfenix.veil.client.net.RequestFailed
 import com.spiritfenix.veil.protocol.ErrorCode
 import com.spiritfenix.veil.protocol.ErrorFrame
 import com.spiritfenix.veil.protocol.MessageAccepted

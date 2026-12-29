@@ -1,7 +1,7 @@
-import com.spiritfenix.veil.client.ACCOUNT_ID
-import com.spiritfenix.veil.client.Account
-import com.spiritfenix.veil.client.AccountStore
-import com.spiritfenix.veil.client.KeyStore
+import com.spiritfenix.veil.client.auth.ACCOUNT_ID
+import com.spiritfenix.veil.client.auth.Account
+import com.spiritfenix.veil.client.auth.AccountStore
+import com.spiritfenix.veil.client.keys.KeyStore
 import com.spiritfenix.veil.client.VeilClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond

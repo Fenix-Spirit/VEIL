@@ -1,5 +1,7 @@
-package com.spiritfenix.veil.client
+package com.spiritfenix.veil.client.conversation
 
+import com.spiritfenix.veil.client.keys.KeyStore
+import com.spiritfenix.veil.client.keys.OwnKeys
 import com.spiritfenix.veil.crypto.HandshakeFailed
 import com.spiritfenix.veil.crypto.RatchetError
 import com.spiritfenix.veil.protocol.Payload

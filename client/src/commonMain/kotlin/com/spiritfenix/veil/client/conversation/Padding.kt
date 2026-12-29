@@ -1,4 +1,4 @@
-package com.spiritfenix.veil.client
+package com.spiritfenix.veil.client.conversation
 
 private const val LENGTH_BYTES = 4
 private val BUCKETS = listOf(1024, 4096, 16384)

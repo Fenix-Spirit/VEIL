@@ -1,10 +1,10 @@
-import com.spiritfenix.veil.client.Conversation
-import com.spiritfenix.veil.client.ConversationStore
-import com.spiritfenix.veil.client.KeyStore
-import com.spiritfenix.veil.client.Messenger
-import com.spiritfenix.veil.client.ONLY_DEVICE
-import com.spiritfenix.veil.client.OwnKeys
-import com.spiritfenix.veil.client.SavedConversation
+import com.spiritfenix.veil.client.conversation.Conversation
+import com.spiritfenix.veil.client.conversation.ConversationStore
+import com.spiritfenix.veil.client.keys.KeyStore
+import com.spiritfenix.veil.client.conversation.Messenger
+import com.spiritfenix.veil.client.conversation.ONLY_DEVICE
+import com.spiritfenix.veil.client.keys.OwnKeys
+import com.spiritfenix.veil.client.conversation.SavedConversation
 import com.spiritfenix.veil.client.toBase64
 import com.spiritfenix.veil.crypto.DecryptionFailed
 import com.spiritfenix.veil.crypto.HandshakeFailed

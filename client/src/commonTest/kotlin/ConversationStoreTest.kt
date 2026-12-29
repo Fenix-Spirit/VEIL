@@ -1,6 +1,6 @@
-import com.spiritfenix.veil.client.CONVERSATION_INDEX_ID
-import com.spiritfenix.veil.client.Conversation
-import com.spiritfenix.veil.client.ConversationStore
+import com.spiritfenix.veil.client.conversation.CONVERSATION_INDEX_ID
+import com.spiritfenix.veil.client.conversation.Conversation
+import com.spiritfenix.veil.client.conversation.ConversationStore
 import com.spiritfenix.veil.client.base64ToBytes
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch

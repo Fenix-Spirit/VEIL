@@ -1,4 +1,4 @@
-import com.spiritfenix.veil.client.reconnectDelay
+import com.spiritfenix.veil.client.relay.reconnectDelay
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.seconds

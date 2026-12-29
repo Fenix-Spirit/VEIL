@@ -1,5 +1,5 @@
-import com.spiritfenix.veil.client.InvalidServerAddress
-import com.spiritfenix.veil.client.serverAddress
+import com.spiritfenix.veil.client.net.InvalidServerAddress
+import com.spiritfenix.veil.client.net.serverAddress
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

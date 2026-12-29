@@ -1,4 +1,4 @@
-import com.spiritfenix.veil.client.OwnKeys
+import com.spiritfenix.veil.client.keys.OwnKeys
 import com.spiritfenix.veil.client.base64ToBytes
 import com.spiritfenix.veil.client.toBase64
 import com.spiritfenix.veil.crypto.*

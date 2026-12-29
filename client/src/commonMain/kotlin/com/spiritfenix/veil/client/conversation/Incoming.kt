@@ -1,5 +1,7 @@
-package com.spiritfenix.veil.client
+package com.spiritfenix.veil.client.conversation
 
+import com.spiritfenix.veil.client.chat.HistoryStore
+import com.spiritfenix.veil.client.chat.StoredMessage
 import com.spiritfenix.veil.crypto.DecryptionFailed
 import com.spiritfenix.veil.crypto.HandshakeFailed
 import com.spiritfenix.veil.crypto.RatchetError

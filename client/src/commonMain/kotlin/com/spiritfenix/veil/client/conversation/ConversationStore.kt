@@ -1,11 +1,10 @@
-package com.spiritfenix.veil.client
+package com.spiritfenix.veil.client.conversation
 
 import com.spiritfenix.veil.protocol.ProtocolJson
 import com.spiritfenix.veil.storage.vault.KeyVault
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
-import kotlin.collections.emptyList
 import kotlin.uuid.Uuid
 
 internal const val CONVERSATION_INDEX_ID = "conversations"

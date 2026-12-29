@@ -1,6 +1,6 @@
-import com.spiritfenix.veil.client.RefreshResult
-import com.spiritfenix.veil.client.RequestFailed
-import com.spiritfenix.veil.client.ServerApi
+import com.spiritfenix.veil.client.net.RefreshResult
+import com.spiritfenix.veil.client.net.RequestFailed
+import com.spiritfenix.veil.client.net.ServerApi
 import com.spiritfenix.veil.protocol.ProtocolJson
 import com.spiritfenix.veil.protocol.restdtos.auth.AuthResponse
 import com.spiritfenix.veil.protocol.restdtos.auth.RefreshRequest

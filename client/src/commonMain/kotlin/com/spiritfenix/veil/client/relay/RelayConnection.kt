@@ -1,15 +1,9 @@
-package com.spiritfenix.veil.client
+package com.spiritfenix.veil.client.relay
 
-import com.spiritfenix.veil.protocol.Auth
-import com.spiritfenix.veil.protocol.AuthOk
-import com.spiritfenix.veil.protocol.ClientFrame
-import com.spiritfenix.veil.protocol.ErrorCode
-import com.spiritfenix.veil.protocol.ErrorFrame
-import com.spiritfenix.veil.protocol.ProtocolJson
-import com.spiritfenix.veil.protocol.ServerFrame
-import io.ktor.websocket.Frame
-import io.ktor.websocket.WebSocketSession
-import io.ktor.websocket.readText
+import com.spiritfenix.veil.client.net.ConnectionLost
+import com.spiritfenix.veil.client.net.RequestFailed
+import com.spiritfenix.veil.protocol.*
+import io.ktor.websocket.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext

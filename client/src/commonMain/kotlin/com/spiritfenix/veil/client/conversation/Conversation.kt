@@ -1,16 +1,9 @@
-package com.spiritfenix.veil.client
+package com.spiritfenix.veil.client.conversation
 
-import com.spiritfenix.veil.crypto.Channel
-import com.spiritfenix.veil.crypto.CipherSuite
-import com.spiritfenix.veil.crypto.CipherSuites
-import com.spiritfenix.veil.crypto.DecryptionFailed
-import com.spiritfenix.veil.crypto.EncryptedMessage
-import com.spiritfenix.veil.crypto.Handshake
-import com.spiritfenix.veil.crypto.HandshakeFailed
-import com.spiritfenix.veil.crypto.PrekeyBundle
-import com.spiritfenix.veil.crypto.PublicIdentity
-import com.spiritfenix.veil.crypto.Session
-import com.spiritfenix.veil.crypto.SessionState
+import com.spiritfenix.veil.client.base64ToBytes
+import com.spiritfenix.veil.client.keys.OwnKeys
+import com.spiritfenix.veil.client.toBase64
+import com.spiritfenix.veil.crypto.*
 import com.spiritfenix.veil.protocol.MESSAGE_FORMAT_VERSION
 import com.spiritfenix.veil.protocol.Payload
 import com.spiritfenix.veil.protocol.PayloadHeader

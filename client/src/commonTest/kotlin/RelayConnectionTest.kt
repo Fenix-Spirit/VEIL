@@ -1,6 +1,6 @@
-import com.spiritfenix.veil.client.ConnectionLost
-import com.spiritfenix.veil.client.RelayConnection
-import com.spiritfenix.veil.client.RequestFailed
+import com.spiritfenix.veil.client.net.ConnectionLost
+import com.spiritfenix.veil.client.relay.RelayConnection
+import com.spiritfenix.veil.client.net.RequestFailed
 import com.spiritfenix.veil.protocol.Ack
 import com.spiritfenix.veil.protocol.Auth
 import com.spiritfenix.veil.protocol.AuthOk

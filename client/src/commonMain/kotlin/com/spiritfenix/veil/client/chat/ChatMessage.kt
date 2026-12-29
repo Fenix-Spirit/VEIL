@@ -1,4 +1,6 @@
-package com.spiritfenix.veil.client
+package com.spiritfenix.veil.client.chat
+
+import com.spiritfenix.veil.client.conversation.MessageContent
 
 enum class MessageState { RECEIVED, WAITING, NOT_SENT, SENT }
 data class ChatMessage(

@@ -1,7 +1,7 @@
-import com.spiritfenix.veil.client.Account
-import com.spiritfenix.veil.client.AccountStore
-import com.spiritfenix.veil.client.SESSION_ID
-import com.spiritfenix.veil.client.SessionStore
+import com.spiritfenix.veil.client.auth.Account
+import com.spiritfenix.veil.client.auth.AccountStore
+import com.spiritfenix.veil.client.auth.SESSION_ID
+import com.spiritfenix.veil.client.auth.SessionStore
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

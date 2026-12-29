@@ -1,8 +1,8 @@
-import com.spiritfenix.veil.client.Conversation
-import com.spiritfenix.veil.client.Incoming
-import com.spiritfenix.veil.client.OwnKeys
-import com.spiritfenix.veil.client.RelayClient
-import com.spiritfenix.veil.client.RelayConnection
+import com.spiritfenix.veil.client.conversation.Conversation
+import com.spiritfenix.veil.client.conversation.Incoming
+import com.spiritfenix.veil.client.keys.OwnKeys
+import com.spiritfenix.veil.client.relay.RelayClient
+import com.spiritfenix.veil.client.relay.RelayConnection
 import com.spiritfenix.veil.protocol.Ack
 import com.spiritfenix.veil.protocol.ClientFrame
 import com.spiritfenix.veil.protocol.MessageAccepted

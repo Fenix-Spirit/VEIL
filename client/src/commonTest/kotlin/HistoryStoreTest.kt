@@ -1,6 +1,6 @@
-import com.spiritfenix.veil.client.HISTORY_INDEX_ID
-import com.spiritfenix.veil.client.HistoryStore
-import com.spiritfenix.veil.client.StoredMessage
+import com.spiritfenix.veil.client.chat.HISTORY_INDEX_ID
+import com.spiritfenix.veil.client.chat.HistoryStore
+import com.spiritfenix.veil.client.chat.StoredMessage
 import com.spiritfenix.veil.protocol.Payload
 import com.spiritfenix.veil.protocol.PayloadHeader
 import com.spiritfenix.veil.storage.vault.KeyVault

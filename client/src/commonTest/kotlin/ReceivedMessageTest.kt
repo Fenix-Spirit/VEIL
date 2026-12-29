@@ -1,7 +1,7 @@
-import com.spiritfenix.veil.client.Incoming
-import com.spiritfenix.veil.client.MessageContent
-import com.spiritfenix.veil.client.ReceivedMessage
-import com.spiritfenix.veil.client.toReceived
+import com.spiritfenix.veil.client.conversation.Incoming
+import com.spiritfenix.veil.client.conversation.MessageContent
+import com.spiritfenix.veil.client.conversation.ReceivedMessage
+import com.spiritfenix.veil.client.conversation.toReceived
 import com.spiritfenix.veil.protocol.MessageDeliver
 import com.spiritfenix.veil.protocol.Payload
 import com.spiritfenix.veil.protocol.PayloadHeader

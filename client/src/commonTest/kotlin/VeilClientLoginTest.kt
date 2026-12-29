@@ -1,10 +1,10 @@
-import com.spiritfenix.veil.client.Account
-import com.spiritfenix.veil.client.AccountStore
-import com.spiritfenix.veil.client.KeyStore
+import com.spiritfenix.veil.client.auth.Account
+import com.spiritfenix.veil.client.auth.AccountStore
+import com.spiritfenix.veil.client.keys.KeyStore
 import com.spiritfenix.veil.client.Login
 import com.spiritfenix.veil.client.Registration
-import com.spiritfenix.veil.client.RequestFailed
-import com.spiritfenix.veil.client.SessionStore
+import com.spiritfenix.veil.client.net.RequestFailed
+import com.spiritfenix.veil.client.auth.SessionStore
 import com.spiritfenix.veil.client.VeilClient
 import com.spiritfenix.veil.protocol.ProtocolJson
 import com.spiritfenix.veil.protocol.restdtos.auth.AuthResponse

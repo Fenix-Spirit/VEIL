@@ -1,4 +1,4 @@
-import com.spiritfenix.veil.client.MessageContent
+import com.spiritfenix.veil.client.conversation.MessageContent
 import com.spiritfenix.veil.client.SendResult
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay

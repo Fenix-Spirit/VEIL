@@ -1,5 +1,6 @@
-package com.spiritfenix.veil.client
+package com.spiritfenix.veil.client.net
 
+import com.spiritfenix.veil.client.relay.RelayConnection
 import com.spiritfenix.veil.protocol.restdtos.auth.AuthResponse
 import com.spiritfenix.veil.protocol.restdtos.auth.LoginRequest
 import com.spiritfenix.veil.protocol.restdtos.auth.RefreshRequest
@@ -8,23 +9,17 @@ import com.spiritfenix.veil.protocol.restdtos.keys.FetchedKeyBundle
 import com.spiritfenix.veil.protocol.restdtos.keys.OneTimePrekey
 import com.spiritfenix.veil.protocol.restdtos.keys.PrekeyCountResponse
 import com.spiritfenix.veil.protocol.restdtos.keys.ReplenishPrekeysRequest
-import io.ktor.client.call.body
-import io.ktor.client.engine.HttpClientEngine
-import io.ktor.client.plugins.websocket.webSocketSession
-import io.ktor.client.request.bearerAuth
-import io.ktor.client.request.get
-import io.ktor.client.request.post
-import io.ktor.client.request.put
-import io.ktor.client.request.setBody
-import io.ktor.http.ContentType
+import io.ktor.client.call.*
+import io.ktor.client.engine.*
+import io.ktor.client.plugins.websocket.*
+import io.ktor.client.request.*
+import io.ktor.http.*
 import io.ktor.http.HttpStatusCode.Companion.Conflict
 import io.ktor.http.HttpStatusCode.Companion.Created
 import io.ktor.http.HttpStatusCode.Companion.NotFound
 import io.ktor.http.HttpStatusCode.Companion.OK
 import io.ktor.http.HttpStatusCode.Companion.Unauthorized
-import io.ktor.http.appendPathSegments
-import io.ktor.http.contentType
-import io.ktor.utils.io.CancellationException
+import io.ktor.utils.io.*
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.seconds

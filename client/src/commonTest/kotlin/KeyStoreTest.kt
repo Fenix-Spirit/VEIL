@@ -1,7 +1,7 @@
-import com.spiritfenix.veil.client.Conversation
-import com.spiritfenix.veil.client.KeyStore
-import com.spiritfenix.veil.client.OWN_KEYS_ID
-import com.spiritfenix.veil.client.OwnKeys
+import com.spiritfenix.veil.client.conversation.Conversation
+import com.spiritfenix.veil.client.keys.KeyStore
+import com.spiritfenix.veil.client.keys.OWN_KEYS_ID
+import com.spiritfenix.veil.client.keys.OwnKeys
 import com.spiritfenix.veil.client.toBase64
 import com.spiritfenix.veil.crypto.CipherSuites
 import com.spiritfenix.veil.crypto.KeyPair

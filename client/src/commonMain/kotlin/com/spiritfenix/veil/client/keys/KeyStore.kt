@@ -1,5 +1,7 @@
-package com.spiritfenix.veil.client
+package com.spiritfenix.veil.client.keys
 
+import com.spiritfenix.veil.client.base64ToBytes
+import com.spiritfenix.veil.client.toBase64
 import com.spiritfenix.veil.crypto.CipherSuite
 import com.spiritfenix.veil.crypto.CipherSuites
 import com.spiritfenix.veil.crypto.KeyPair

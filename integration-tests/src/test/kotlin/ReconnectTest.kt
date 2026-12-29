@@ -1,4 +1,4 @@
-import com.spiritfenix.veil.client.ReceivedMessage
+import com.spiritfenix.veil.client.conversation.ReceivedMessage
 import com.spiritfenix.veil.client.SendResult
 import com.spiritfenix.veil.client.VeilClient
 import kotlinx.coroutines.channels.Channel

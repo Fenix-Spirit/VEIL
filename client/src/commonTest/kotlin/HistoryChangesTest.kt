@@ -1,5 +1,5 @@
-import com.spiritfenix.veil.client.HistoryStore
-import com.spiritfenix.veil.client.StoredMessage
+import com.spiritfenix.veil.client.chat.HistoryStore
+import com.spiritfenix.veil.client.chat.StoredMessage
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

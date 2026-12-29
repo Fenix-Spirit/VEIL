@@ -1,8 +1,6 @@
-package com.spiritfenix.veil.client
+package com.spiritfenix.veil.client.net
 
-import io.ktor.http.DEFAULT_PORT
-import io.ktor.http.URLBuilder
-import io.ktor.http.URLParserException
+import io.ktor.http.*
 
 class InvalidServerAddress : Exception("The server address must start with https://")
 

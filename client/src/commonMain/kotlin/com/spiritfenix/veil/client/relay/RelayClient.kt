@@ -1,12 +1,12 @@
-package com.spiritfenix.veil.client
+package com.spiritfenix.veil.client.relay
 
-import com.spiritfenix.veil.protocol.Ack
-import com.spiritfenix.veil.protocol.AuthOk
-import com.spiritfenix.veil.protocol.ErrorFrame
-import com.spiritfenix.veil.protocol.MessageAccepted
-import com.spiritfenix.veil.protocol.MessageDeliver
-import com.spiritfenix.veil.protocol.MessageExpired
-import com.spiritfenix.veil.protocol.SendMessage
+import com.spiritfenix.veil.client.chat.HistoryStore
+import com.spiritfenix.veil.client.conversation.Incoming
+import com.spiritfenix.veil.client.conversation.Messenger
+import com.spiritfenix.veil.client.conversation.open
+import com.spiritfenix.veil.client.net.ConnectionLost
+import com.spiritfenix.veil.client.net.RequestFailed
+import com.spiritfenix.veil.protocol.*
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update

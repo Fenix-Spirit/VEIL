@@ -1,4 +1,4 @@
-package com.spiritfenix.veil.client
+package com.spiritfenix.veil.client.conversation
 
 import com.spiritfenix.veil.protocol.MessageDeliver
 

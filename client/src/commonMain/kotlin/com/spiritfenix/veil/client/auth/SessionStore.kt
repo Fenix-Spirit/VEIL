@@ -1,4 +1,4 @@
-package com.spiritfenix.veil.client
+package com.spiritfenix.veil.client.auth
 
 import com.spiritfenix.veil.protocol.ProtocolJson
 import com.spiritfenix.veil.storage.vault.KeyVault

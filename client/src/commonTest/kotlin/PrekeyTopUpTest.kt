@@ -1,5 +1,5 @@
-import com.spiritfenix.veil.client.Conversation
-import com.spiritfenix.veil.client.KeyStore
+import com.spiritfenix.veil.client.conversation.Conversation
+import com.spiritfenix.veil.client.keys.KeyStore
 import com.spiritfenix.veil.client.toBase64
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll

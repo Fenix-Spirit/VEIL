@@ -1,21 +1,26 @@
 package com.spiritfenix.veil.client
 
+import com.spiritfenix.veil.client.auth.Account
+import com.spiritfenix.veil.client.auth.AccountStore
+import com.spiritfenix.veil.client.auth.SessionKeeper
+import com.spiritfenix.veil.client.auth.SessionStore
+import com.spiritfenix.veil.client.chat.*
+import com.spiritfenix.veil.client.conversation.*
+import com.spiritfenix.veil.client.keys.KeyStore
+import com.spiritfenix.veil.client.net.*
+import com.spiritfenix.veil.client.relay.RelayClient
+import com.spiritfenix.veil.client.relay.RelayConnection
+import com.spiritfenix.veil.client.relay.reconnectDelay
 import com.spiritfenix.veil.crypto.CipherSuites
 import com.spiritfenix.veil.crypto.HandshakeFailed
 import com.spiritfenix.veil.protocol.SendMessage
 import com.spiritfenix.veil.protocol.restdtos.auth.LoginRequest
 import com.spiritfenix.veil.protocol.restdtos.auth.RegisterRequest
 import com.spiritfenix.veil.storage.vault.KeyVault
-import io.ktor.client.engine.HttpClientEngine
+import io.ktor.client.engine.*
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.getAndUpdate
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
@@ -166,7 +171,7 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 		if (text.encodeToByteArray().size > MAX_PLAINTEXT_BYTES) return SendResult.TextTooLong
 		val contact = handle.lowercase()
 		val id = Uuid.random().toString()
-		val stored = StoredMessage(id, true, Clock.System.now().toEpochMilliseconds(), text , false)
+		val stored = StoredMessage(id, true, Clock.System.now().toEpochMilliseconds(), text, false)
 		return onlyOnce(id) {
 			history.append(contact, stored)
 			sendWhenConnected(contact, id)

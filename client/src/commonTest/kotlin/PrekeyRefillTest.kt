@@ -1,5 +1,5 @@
-import com.spiritfenix.veil.client.KeyStore
-import com.spiritfenix.veil.client.RelayConnection
+import com.spiritfenix.veil.client.keys.KeyStore
+import com.spiritfenix.veil.client.relay.RelayConnection
 import com.spiritfenix.veil.client.VeilClient
 import com.spiritfenix.veil.client.toBase64
 import com.spiritfenix.veil.protocol.ProtocolJson

@@ -1,13 +1,13 @@
-package com.spiritfenix.veil.client
+package com.spiritfenix.veil.client.net
 
 import com.spiritfenix.veil.protocol.MAX_FRAME_BYTES
 import com.spiritfenix.veil.protocol.ProtocolJson
-import io.ktor.client.HttpClient
-import io.ktor.client.engine.HttpClientEngine
-import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
-import io.ktor.client.plugins.defaultRequest
-import io.ktor.client.plugins.websocket.WebSockets
-import io.ktor.serialization.kotlinx.json.json
+import io.ktor.client.*
+import io.ktor.client.engine.*
+import io.ktor.client.plugins.*
+import io.ktor.client.plugins.contentnegotiation.*
+import io.ktor.client.plugins.websocket.*
+import io.ktor.serialization.kotlinx.json.*
 
 internal fun veilHttpClient(serverUrl: String, engine: HttpClientEngine): HttpClient {
 	return HttpClient(engine) {

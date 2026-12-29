@@ -1,9 +1,9 @@
-import com.spiritfenix.veil.client.Conversation
-import com.spiritfenix.veil.client.ConversationStore
-import com.spiritfenix.veil.client.HistoryStore
-import com.spiritfenix.veil.client.KeyStore
-import com.spiritfenix.veil.client.Messenger
-import com.spiritfenix.veil.client.StoredMessage
+import com.spiritfenix.veil.client.conversation.Conversation
+import com.spiritfenix.veil.client.conversation.ConversationStore
+import com.spiritfenix.veil.client.chat.HistoryStore
+import com.spiritfenix.veil.client.keys.KeyStore
+import com.spiritfenix.veil.client.conversation.Messenger
+import com.spiritfenix.veil.client.chat.StoredMessage
 import com.spiritfenix.veil.protocol.Payload
 import com.spiritfenix.veil.storage.vault.KeyVault
 import kotlinx.coroutines.test.runTest

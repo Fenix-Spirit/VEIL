@@ -1,4 +1,4 @@
-package com.spiritfenix.veil.client
+package com.spiritfenix.veil.client.chat
 
 import com.spiritfenix.veil.protocol.Payload
 import com.spiritfenix.veil.protocol.ProtocolJson

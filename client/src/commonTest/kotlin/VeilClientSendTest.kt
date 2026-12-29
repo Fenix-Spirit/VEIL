@@ -1,7 +1,7 @@
-import com.spiritfenix.veil.client.HistoryStore
-import com.spiritfenix.veil.client.MAX_PLAINTEXT_BYTES
+import com.spiritfenix.veil.client.chat.HistoryStore
+import com.spiritfenix.veil.client.conversation.MAX_PLAINTEXT_BYTES
 import com.spiritfenix.veil.client.SendResult
-import com.spiritfenix.veil.client.StoredMessage
+import com.spiritfenix.veil.client.chat.StoredMessage
 import com.spiritfenix.veil.client.VeilClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond

@@ -1,4 +1,4 @@
-import com.spiritfenix.veil.client.veilHttpClient
+import com.spiritfenix.veil.client.net.veilHttpClient
 import com.spiritfenix.veil.protocol.restdtos.auth.AuthResponse
 import com.spiritfenix.veil.protocol.restdtos.auth.LoginRequest
 import io.ktor.client.call.body

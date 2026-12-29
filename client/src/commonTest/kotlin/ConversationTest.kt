@@ -1,6 +1,6 @@
-import com.spiritfenix.veil.client.Conversation
-import com.spiritfenix.veil.client.OwnKeys
-import com.spiritfenix.veil.client.UnsupportedMessage
+import com.spiritfenix.veil.client.conversation.Conversation
+import com.spiritfenix.veil.client.keys.OwnKeys
+import com.spiritfenix.veil.client.conversation.UnsupportedMessage
 import com.spiritfenix.veil.crypto.CipherSuites
 import com.spiritfenix.veil.crypto.DecryptionFailed
 import com.spiritfenix.veil.crypto.HandshakeFailed
