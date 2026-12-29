@@ -10,6 +10,7 @@ kotlin {
 		namespace = "com.spiritfenix.veil.ui"
 		compileSdk = 37
 		minSdk = 29
+		androidResources { enable = true }
 	}
 	jvm()
 	wasmJs {
@@ -19,6 +20,7 @@ kotlin {
 	sourceSets {
 		commonMain.dependencies {
 			api(project(":client"))
+			implementation(libs.compose.components.resources)
 			implementation(libs.compose.runtime)
 			implementation(libs.compose.foundation)
 			implementation(libs.compose.material3)
