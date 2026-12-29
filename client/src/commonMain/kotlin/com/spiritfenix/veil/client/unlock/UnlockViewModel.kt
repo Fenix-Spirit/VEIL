@@ -11,7 +11,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-enum class UnlockError { PassphrasesDiffer, WrongPassphrase }
+const val MIN_PASSPHRASE_LENGTH = 12
+
+enum class UnlockError { PassphrasesDiffer, WrongPassphrase, PassphraseTooShort }
 
 sealed interface UnlockState {
     data object Loading : UnlockState
@@ -40,6 +42,10 @@ class UnlockViewModel(
 	fun submit(passphrase: String, repeated: String) {
 		val form = _state.value as? UnlockState.Form ?: return
 		if (form.working) return
+		if ( form.creating && passphrase.length < MIN_PASSPHRASE_LENGTH) {
+			_state.value = form.copy(error = UnlockError.PassphraseTooShort)
+			return
+		}
 		if (form.creating && passphrase != repeated) {
 			_state.value = form.copy(error = UnlockError.PassphrasesDiffer)
 			return

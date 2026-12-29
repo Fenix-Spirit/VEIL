@@ -95,6 +95,30 @@ class UnlockViewModelTest {
 		assertEquals(UnlockState.Form(creating = false, error = UnlockError.WrongPassphrase), viewModel.answer())
 	}
 
+	// ---- question 11: a new passphrase has at least 12 characters
+
+	@Test
+	fun elevenCharactersAreTooShort() = runTest {
+		val disk = FakeDisk()
+		val viewModel = viewModel(disk)
+		viewModel.loaded()
+
+		viewModel.submit("correct hor", "correct hor")
+
+		assertEquals(UnlockState.Form(creating = true, error = UnlockError.PassphraseTooShort), viewModel.answer())
+		assertTrue(disk.files.isEmpty())
+	}
+
+	@Test
+	fun twelveCharactersAreEnough() = runTest {
+		val viewModel = viewModel(FakeDisk())
+		viewModel.loaded()
+
+		viewModel.submit("correct hors", "correct hors")
+
+		assertIs<UnlockState.Unlocked>(viewModel.answer())
+	}
+
 	@Test
 	fun aSecondSubmitIsIgnoredWhileTheFirstIsWorking() = runTest {
 		val disk = SlowDisk()
