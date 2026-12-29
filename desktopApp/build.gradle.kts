@@ -6,7 +6,8 @@ plugins {
 
 dependencies {
 	implementation(project(":ui"))
-	implementation(compose.desktop.currentOs)
+	implementation(libs.compose.ui)
+	implementation(libs.kotlinx.coroutines.swing)
 }
 
 compose.desktop {

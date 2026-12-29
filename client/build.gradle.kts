@@ -31,6 +31,7 @@ kotlin {
 			api(libs.ktor.client.core)
 			implementation(libs.ktor.client.content.negotiation)
 			implementation(libs.ktor.serialization)
+			api(libs.lifecycle.viewmodel)
 		}
 		commonTest.dependencies {
 			implementation(kotlin("test"))
