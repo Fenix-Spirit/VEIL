@@ -39,6 +39,23 @@ class PassphraseKeyVaultTest {
 	}
 
 	@Test
+	fun existsOnlyAfterTheVaultWasCreated() = runTest {
+		val storage = InMemoryBlobStorage()
+		assertFalse(PassphraseKeyVault.exists(storage))
+		open(storage)
+		assertTrue(PassphraseKeyVault.exists(storage))
+	}
+
+	// the app can stop between writing the salt and writing the check value
+	@Test
+	fun aHalfCreatedVaultDoesNotExist() = runTest {
+		val storage = InMemoryBlobStorage()
+		open(storage)
+		storage.delete("vault.check")
+		assertFalse(PassphraseKeyVault.exists(storage))
+	}
+
+	@Test
 	fun wrongPassphraseFailsCleanly() = runTest {
 		val storage = InMemoryBlobStorage()
 		open(storage).put("k", byteArrayOf(1))

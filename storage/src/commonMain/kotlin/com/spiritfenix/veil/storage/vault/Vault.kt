@@ -89,5 +89,9 @@ class PassphraseKeyVault private constructor(
 			}
 			return PassphraseKeyVault(storage, wrappingKey)
 		}
+
+		suspend fun exists(storage: BlobStorage): Boolean {
+			return storage.read(CHECK) != null
+		}
 	}
 }
