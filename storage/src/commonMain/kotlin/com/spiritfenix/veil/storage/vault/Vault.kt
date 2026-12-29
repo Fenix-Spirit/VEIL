@@ -55,6 +55,7 @@ class PassphraseKeyVault private constructor(
 	companion object {
 		private const val SALT = "vault.salt"
 		private const val CHECK = "vault.check"
+		private const val ITERATIONS = "vault.iterations"
 		private val checkAad = "vault-check".encodeToByteArray()
 
 		suspend fun open(
@@ -65,9 +66,17 @@ class PassphraseKeyVault private constructor(
 			val provider = CryptographyProvider.Default
 			val salt = storage.read(SALT)
 				?: CryptographyRandom.nextBytes(16).also { storage.write(SALT, it) }
+			val check = storage.read(CHECK)
+			val count = if (check == null) {
+				storage.write(ITERATIONS, iterations.toString().encodeToByteArray())
+				iterations
+			}
+			else {
+				storage.read(ITERATIONS)?.decodeToString()?.toIntOrNull() ?: iterations
+			}
 			val raw = withContext(Dispatchers.Default) {
 				provider.get(PBKDF2).secretDerivation(
-					digest = SHA256, iterations = iterations, outputSize = 256.bits, salt = salt,
+					digest = SHA256, iterations = count, outputSize = 256.bits, salt = salt,
 				).deriveSecretToByteArray(passphrase.encodeToByteArray())
 			}
 			val wrappingKey = provider.get(AES.GCM).keyDecoder()
@@ -75,7 +84,6 @@ class PassphraseKeyVault private constructor(
 
 			// A stored check value tells us whether the passphrase is right.
 			val cipher = wrappingKey.cipher()
-			val check = storage.read(CHECK)
 			if (check == null) {
 				storage.write(CHECK, cipher.encrypt("ok".encodeToByteArray(), associatedData = checkAad))
 			} else {

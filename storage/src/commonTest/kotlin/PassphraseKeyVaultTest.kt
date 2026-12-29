@@ -55,6 +55,29 @@ class PassphraseKeyVaultTest {
 		assertFalse(PassphraseKeyVault.exists(storage))
 	}
 
+	// ---- the vault remembers how many iterations it was created with
+
+	@Test
+	fun aChangedDefaultStillOpensAnOldVault() = runTest {
+		val storage = InMemoryBlobStorage()
+		open(storage).put("k", byteArrayOf(7))
+
+		// a later version of the app, with a higher default
+		val reopened = PassphraseKeyVault.open(storage, "correct horse", iterations = 2_000)
+
+		assertContentEquals(byteArrayOf(7), reopened.get("k"))
+	}
+
+	@Test
+	fun aNewVaultIgnoresACountThatWasAlreadyThere() = runTest {
+		val storage = InMemoryBlobStorage()
+		storage.write("vault.iterations", "1".encodeToByteArray())
+
+		open(storage)
+
+		assertEquals("1000", storage.map["vault.iterations"]?.decodeToString())
+	}
+
 	@Test
 	fun wrongPassphraseFailsCleanly() = runTest {
 		val storage = InMemoryBlobStorage()
