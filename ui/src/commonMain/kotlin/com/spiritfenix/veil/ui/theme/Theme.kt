@@ -13,11 +13,13 @@ fun VeilTheme(isDarkTheme: Boolean = isSystemInDarkTheme(), content: @Composable
 	val chatTokens = if (isDarkTheme) DarkChatTokens else LightChatTokens
 	CompositionLocalProvider(
 		LocalVeilColors provides extraColors,
+		LocalChatTokens provides chatTokens,
 		LocalVeilType provides veilType(),
 	) {
 		MaterialTheme(
 			colorScheme = colorScheme,
 			typography = typography(),
+			shapes = shapes,
 			content = content
 		)
 	}
@@ -25,6 +27,8 @@ fun VeilTheme(isDarkTheme: Boolean = isSystemInDarkTheme(), content: @Composable
 object VeilTheme {
 	val colors: VeilColors
 		@Composable @ReadOnlyComposable get() = LocalVeilColors.current
+	val chatTokens: ChatDesignTokens
+		@Composable @ReadOnlyComposable get() = LocalChatTokens.current
 	val type: VeilType
 		@Composable @ReadOnlyComposable get() = LocalVeilType.current
 }
