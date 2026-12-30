@@ -1,5 +1,6 @@
 package com.spiritfenix.veil.server.auth
 
+import com.spiritfenix.veil.protocol.CURRENT_TERMS_VERSION
 import com.spiritfenix.veil.protocol.MIN_PASSWORD_LENGTH
 import com.spiritfenix.veil.protocol.normalizeUsername
 import com.spiritfenix.veil.protocol.restdtos.auth.LoginRequest

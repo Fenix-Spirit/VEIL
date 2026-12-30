@@ -4,7 +4,7 @@ import com.spiritfenix.veil.client.Registration
 import com.spiritfenix.veil.client.VeilClient
 import com.spiritfenix.veil.server.auth.Argon2PasswordHasher
 import com.spiritfenix.veil.server.auth.AuthConfig
-import com.spiritfenix.veil.server.auth.CURRENT_TERMS_VERSION
+import com.spiritfenix.veil.protocol.CURRENT_TERMS_VERSION
 import com.spiritfenix.veil.server.auth.UserRepository
 import com.spiritfenix.veil.server.keys.KeyDirectory
 import com.spiritfenix.veil.server.module

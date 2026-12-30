@@ -1,7 +1,7 @@
 import com.spiritfenix.veil.client.Login
 import com.spiritfenix.veil.client.conversation.ReceivedMessage
 import com.spiritfenix.veil.client.Registration
-import com.spiritfenix.veil.server.auth.CURRENT_TERMS_VERSION
+import com.spiritfenix.veil.protocol.CURRENT_TERMS_VERSION
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch

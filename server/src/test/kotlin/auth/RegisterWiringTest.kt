@@ -8,7 +8,7 @@ import com.spiritfenix.veil.protocol.restdtos.auth.RegisterRequest
 import com.spiritfenix.veil.protocol.restdtos.keys.KeyBundle
 import com.spiritfenix.veil.protocol.restdtos.keys.OneTimePrekey
 import com.spiritfenix.veil.protocol.restdtos.keys.SignedPrekey
-import com.spiritfenix.veil.server.auth.CURRENT_TERMS_VERSION
+import com.spiritfenix.veil.protocol.CURRENT_TERMS_VERSION
 import com.spiritfenix.veil.server.auth.InMemorySessionRepository
 import com.spiritfenix.veil.server.auth.InMemoryUserRepository
 import com.spiritfenix.veil.server.auth.tokenHash
