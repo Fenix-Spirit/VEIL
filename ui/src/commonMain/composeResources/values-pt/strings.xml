@@ -1,0 +1,10 @@
+<resources>
+    <string name="unlock_vault">Desbloquar cofre</string>
+    <string name="passphrase_too_short">A palvra chave tem de ter pelo menos %1$d caracteres</string>
+    <string name="create_vault">Criar cofre</string>
+    <string name="passphrase_wrong">Palavra chave incorreta</string>
+    <string name="passphrases_differ">As palavras chave não são iguais</string>
+    <string name="passphrase">Palavra chave</string>
+    <string name="passphrase_confirm">Comfiramar palavra chave</string>
+    <string name="unlock">Desbloquear</string>
+</resources>

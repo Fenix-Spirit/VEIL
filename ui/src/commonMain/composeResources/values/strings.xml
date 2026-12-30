@@ -1,0 +1,10 @@
+<resources>
+    <string name="unlock_vault">Unlock vault</string>
+    <string name="passphrase_too_short">Passphrase must be at least %1$d characters</string>
+    <string name="passphrases_differ">Passphrases do not match</string>
+    <string name="passphrase_wrong">Incorrect passphrase</string>
+    <string name="create_vault">Create vault</string>
+    <string name="passphrase">Passphrase</string>
+    <string name="passphrase_confirm">Confirm passphrase</string>
+    <string name="unlock">Unlock</string>
+</resources>
