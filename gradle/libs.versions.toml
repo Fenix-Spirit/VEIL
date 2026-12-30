@@ -19,6 +19,7 @@ testContainers = "2.0.5"
 exposed = "1.6.2"
 hikariCP = "7.1.0"
 lifecycle = "2.11.0"
+koin = "4.2.2"
 
 [libraries]
 kotlinx-io-core = { module = "org.jetbrains.kotlinx:kotlinx-io-core", version.ref = "kotlinxIo" }
@@ -61,6 +62,8 @@ exposed-java-time = { module = "org.jetbrains.exposed:exposed-java-time", versio
 hikari-cp = { module = "com.zaxxer:HikariCP", version.ref = "hikariCP"}
 lifecycle-viewmodel = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel", version.ref = "lifecycle" }
 kotlinx-coroutines-swing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", version.ref = "coroutines" }
+koin-core = { module = "io.insert-koin:koin-core-viewmodel", version.ref = "koin" }
+koin-compose = { module = "io.insert-koin:koin-compose-viewmodel", version.ref = "koin" }
 
 [plugins]
 kotlinJvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
