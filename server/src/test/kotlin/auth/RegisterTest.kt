@@ -59,6 +59,34 @@ class RegisterTest {
 	}
 
 	@Test
+	fun aPasswordNeedsEightCharacters() = testApplication {
+		application { testModule() }
+		client = createClient {
+			install(ContentNegotiation) { json(ProtocolJson) }
+		}
+
+		suspend fun register(password: String) = client.post("/v1/auth/register") {
+			contentType(ContentType.Application.Json)
+			setBody(
+				RegisterRequest(
+					username = "user123",
+					password = password,
+					keyBundle = KeyBundle(
+						"qzwxecrvt", "qwertyuiop", "asdfghjkl", SignedPrekey(12345, "prekey", "zxcvbnm"),
+						listOf(OneTimePrekey(123, "123")), 1
+					),
+					termsVersion = 1,
+					ageConfirmed = true
+				)
+			)
+		}.status
+
+		assertEquals(HttpStatusCode.BadRequest, register("1234567"))
+		// the same name is still free, so the refused attempt created nothing
+		assertEquals(HttpStatusCode.Created, register("12345678"))
+	}
+
+	@Test
 	fun nonJsonBodyFails() = testApplication {
 		application { testModule() }
 		client = createClient {

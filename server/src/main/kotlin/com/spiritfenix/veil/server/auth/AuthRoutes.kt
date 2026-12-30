@@ -1,5 +1,6 @@
 package com.spiritfenix.veil.server.auth
 
+import com.spiritfenix.veil.protocol.MIN_PASSWORD_LENGTH
 import com.spiritfenix.veil.protocol.normalizeUsername
 import com.spiritfenix.veil.protocol.restdtos.auth.LoginRequest
 import com.spiritfenix.veil.protocol.restdtos.auth.RefreshRequest
@@ -32,6 +33,8 @@ fun Route.authRoutes(
 		if (!registerUser.ageConfirmed)
 			return@post call.respond(HttpStatusCode.BadRequest)
 		if (registerUser.termsVersion != CURRENT_TERMS_VERSION)
+			return@post call.respond(HttpStatusCode.BadRequest)
+		if (registerUser.password.length < MIN_PASSWORD_LENGTH)
 			return@post call.respond(HttpStatusCode.BadRequest)
 		val hashedPassword = hasher.hash(registerUser.password)
 		val user = accounts.register(username, hashedPassword, registerUser.keyBundle, AcceptedTerms(registerUser.termsVersion, clock.instant()))
