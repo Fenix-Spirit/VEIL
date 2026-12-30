@@ -263,4 +263,8 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 	suspend fun markAsRead(handle: String) {
 		history.markAsRead(handle.lowercase())
 	}
+
+	suspend fun hasAccount(): Boolean {
+		return accountStore.load() != null
+	}
 }
