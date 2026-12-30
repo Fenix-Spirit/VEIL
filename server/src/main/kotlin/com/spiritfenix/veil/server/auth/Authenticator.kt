@@ -1,5 +1,7 @@
 package com.spiritfenix.veil.server.auth
 
+import com.spiritfenix.veil.protocol.normalizeUsername
+
 class Authenticator(
 	private val users: UserRepository,
 	private val hasher: PasswordHasher,

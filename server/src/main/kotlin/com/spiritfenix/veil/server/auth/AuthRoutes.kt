@@ -1,5 +1,6 @@
 package com.spiritfenix.veil.server.auth
 
+import com.spiritfenix.veil.protocol.normalizeUsername
 import com.spiritfenix.veil.protocol.restdtos.auth.LoginRequest
 import com.spiritfenix.veil.protocol.restdtos.auth.RefreshRequest
 import com.spiritfenix.veil.protocol.restdtos.auth.RegisterRequest
