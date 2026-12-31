@@ -15,6 +15,7 @@ kotlin {
 	jvm()
 	wasmJs {
 		browser()
+		binaries.executable()
 	}
 
 	sourceSets {
@@ -25,6 +26,11 @@ kotlin {
 			implementation(libs.compose.foundation)
 			implementation(libs.compose.material3)
 			implementation(libs.koin.compose)
+		}
+		jvmTest.dependencies {
+			implementation(kotlin("test"))
+			implementation(libs.compose.ui)
+			implementation(libs.compose.ui.test)
 		}
 	}
 }
