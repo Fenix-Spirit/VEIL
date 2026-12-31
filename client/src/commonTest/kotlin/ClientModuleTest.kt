@@ -1,5 +1,6 @@
 import com.spiritfenix.veil.client.VeilClient
 import com.spiritfenix.veil.client.auth.AuthViewModel
+import com.spiritfenix.veil.client.chat.ChatsViewModel
 import com.spiritfenix.veil.client.clientModule
 import com.spiritfenix.veil.client.unlock.UnlockViewModel
 import com.spiritfenix.veil.storage.vault.BlobStorage
@@ -35,5 +36,6 @@ class ClientModuleTest {
 
 		assertIs<UnlockViewModel>(koin.get<UnlockViewModel>())
 		assertIs<AuthViewModel>(koin.get<AuthViewModel> { parametersOf(client) })
+		assertIs<ChatsViewModel>(koin.get<ChatsViewModel> { parametersOf(client) })
 	}
 }
