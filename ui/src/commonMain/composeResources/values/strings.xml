@@ -1,5 +1,4 @@
 <resources>
-    <string name="unlock_vault">Unlock vault</string>
     <string name="passphrase_too_short">Passphrase must be at least %1$d characters</string>
     <string name="passphrases_differ">Passphrases do not match</string>
     <string name="passphrase_wrong">Incorrect passphrase</string>
@@ -7,4 +6,23 @@
     <string name="passphrase">Passphrase</string>
     <string name="passphrase_confirm">Confirm passphrase</string>
     <string name="unlock">Unlock</string>
+    <string name="password">Password</string>
+    <string name="username">Username</string>
+    <string name="password_confirm">Confirm password</string>
+    <string name="age_confirmation">I confirm that I meet the minimum age requirement</string>
+    <string name="register">Register</string>
+    <string name="change_registration">Already have an account?</string>
+    <string name="login">Log in</string>
+    <string name="change_login">Do not have an account yet?</string>
+    <string name="invalid_username">Username must be 3–32 characters and contain only letters, numbers, '.', '_' or '-'.</string>
+    <string name="password_too_short">Password must be at least %1$d characters.</string>
+    <string name="invalid_passwords_differ">Passwords do not match.</string>
+    <string name="age_not_confirmed">Please confirm that you meet the minimum age requirement.</string>
+    <string name="username_taken">That username is already taken.</string>
+    <string name="wrong_credentials">Incorrect username or password.</string>
+    <string name="account_already_on_this_device">An account is already registered on this device.</string>
+    <string name="no_keys_on_this_device">This device does not have the keys for this account.</string>
+    <string name="other_account_on_this_device">A different account is already active on this device.</string>
+    <string name="server_unreachable">Unable to connect to the server. Check your connection and try again.</string>
+    <string name="server_refused">The server could not process the request. Please try again later.</string>
 </resources>

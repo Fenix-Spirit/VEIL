@@ -1,10 +1,28 @@
 <resources>
-    <string name="unlock_vault">Desbloquar cofre</string>
-    <string name="passphrase_too_short">A palvra chave tem de ter pelo menos %1$d caracteres</string>
+    <string name="passphrase_too_short">A frase-chave tem de ter pelo menos %1$d caracteres</string>
     <string name="create_vault">Criar cofre</string>
-    <string name="passphrase_wrong">Palavra chave incorreta</string>
-    <string name="passphrases_differ">As palavras chave não são iguais</string>
-    <string name="passphrase">Palavra chave</string>
-    <string name="passphrase_confirm">Comfiramar palavra chave</string>
+    <string name="passphrase_wrong">Frase-chave incorreta</string>
+    <string name="passphrases_differ">As frases-chave não coincidem</string>
+    <string name="passphrase">Frase-chave</string>
+    <string name="passphrase_confirm">Confirmar frase-chave</string>
     <string name="unlock">Desbloquear</string>
+    <string name="password">Palavra-passe</string>
+    <string name="username">Nome de utilizador</string>
+    <string name="password_confirm">Confirmar palavra-passe</string>
+    <string name="age_confirmation">Confirmo que cumpro o requisito de idade mínima</string>
+    <string name="register">Registar</string>
+    <string name="change_registration">Já tem uma conta?</string>
+    <string name="login">Iniciar sessão</string>
+    <string name="change_login">Ainda não tem uma conta?</string>
+    <string name="invalid_username">O nome de utilizador tem de ter entre 3 e 32 caracteres e só pode conter letras, números, '.', '_' ou '-'.</string>
+    <string name="password_too_short">A palavra-passe tem de ter pelo menos %1$d caracteres.</string>
+    <string name="invalid_passwords_differ">As palavras-passe não coincidem.</string>
+    <string name="age_not_confirmed">Confirme que cumpre o requisito de idade mínima.</string>
+    <string name="username_taken">Este nome de utilizador já está a ser utilizado.</string>
+    <string name="wrong_credentials">Nome de utilizador ou palavra-passe incorretos.</string>
+    <string name="account_already_on_this_device">Já existe uma conta registada neste dispositivo.</string>
+    <string name="no_keys_on_this_device">Este dispositivo não tem as chaves desta conta.</string>
+    <string name="other_account_on_this_device">Já existe outra conta ativa neste dispositivo.</string>
+    <string name="server_unreachable">Não foi possível estabelecer ligação ao servidor. Verifique a sua ligação e tente novamente.</string>
+    <string name="server_refused">O servidor não conseguiu processar o pedido. Tente novamente mais tarde.</string>
 </resources>

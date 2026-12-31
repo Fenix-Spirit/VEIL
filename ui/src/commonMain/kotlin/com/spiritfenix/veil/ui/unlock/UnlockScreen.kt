@@ -72,7 +72,7 @@ fun UnlockContent(state: UnlockState, onSubmit: (String, String) -> Unit) {
 				) {
 					Text(
 						modifier = Modifier.padding(bottom = 12.dp),
-						text = if (creating) stringResource(Res.string.create_vault) else stringResource(Res.string.unlock_vault),
+						text = if (creating) stringResource(Res.string.create_vault) else stringResource(Res.string.unlock),
 						style = MaterialTheme.typography.titleLarge
 					)
 					OutlinedSecureTextField(

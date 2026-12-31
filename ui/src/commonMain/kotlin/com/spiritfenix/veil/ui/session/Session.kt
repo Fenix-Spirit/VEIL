@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.spiritfenix.veil.client.VeilClient
+import com.spiritfenix.veil.ui.auth.AuthScreen
 import com.spiritfenix.veil.ui.components.SkeletonBox
 import kotlinx.coroutines.flow.map
 
@@ -41,5 +42,5 @@ fun SessionContent(
 fun Session(client: VeilClient) {
 	val state by remember(client) { client.watchLogin().map { sessionState(it) } }
 		.collectAsState(initial = SessionState.Loading)
-	SessionContent(state = state, loggedOut = {Text("Register or log in")}, loggedIn = {Text(it)})
+	SessionContent(state = state, loggedOut = { AuthScreen(client) }, loggedIn = {Text(it)})
 }
