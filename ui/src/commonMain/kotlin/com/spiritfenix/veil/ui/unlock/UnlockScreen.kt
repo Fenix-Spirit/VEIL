@@ -17,6 +17,7 @@ import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.SecureTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -27,16 +28,23 @@ import com.spiritfenix.veil.client.unlock.MIN_PASSPHRASE_LENGTH
 import com.spiritfenix.veil.client.unlock.UnlockError
 import com.spiritfenix.veil.client.unlock.UnlockState
 import com.spiritfenix.veil.client.unlock.UnlockViewModel
+import com.spiritfenix.veil.storage.vault.KeyVault
 import com.spiritfenix.veil.ui.components.SkeletonBox
 import com.spiritfenix.veil.ui.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun UnlockScreen(viewModel: UnlockViewModel = koinViewModel()) {
+fun UnlockScreen(viewModel: UnlockViewModel = koinViewModel(), onUnlocked: (KeyVault) -> Unit) {
 	val state by viewModel.state.collectAsState()
 	UnlockContent(state) { passphrase, repeated ->
 		viewModel.submit(passphrase, repeated)
+	}
+	val current = state
+	if (current is UnlockState.Unlocked) {
+		LaunchedEffect(current){
+			onUnlocked(current.vault)
+		}
 	}
 }
 

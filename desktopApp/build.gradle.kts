@@ -8,6 +8,7 @@ dependencies {
 	implementation(project(":ui"))
 	implementation(libs.compose.ui)
 	implementation(libs.kotlinx.coroutines.swing)
+	implementation(libs.ktor.client.cio)
 }
 
 compose.desktop {
