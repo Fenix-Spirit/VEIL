@@ -13,7 +13,6 @@ import com.spiritfenix.veil.ui.unlock.UnlockContent
 import kotlin.test.*
 
 // The tests find things by what they can do, not by their text, so they pass in every language.
-@OptIn(ExperimentalTestApi::class)
 class UnlockContentTest {
 	private val textField = hasSetTextAction()
 	// by role: a disabled text field also is "clickable but not typeable"

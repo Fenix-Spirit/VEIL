@@ -3,7 +3,6 @@ package com.spiritfenix.veil.ui
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.spiritfenix.veil.client.VeilClient
 import com.spiritfenix.veil.storage.vault.KeyVault
+import com.spiritfenix.veil.ui.session.Session
 import com.spiritfenix.veil.ui.theme.VeilTheme
 import com.spiritfenix.veil.ui.unlock.UnlockScreen
 import io.ktor.client.engine.HttpClientEngine
@@ -29,9 +29,4 @@ fun App(serverUrl: String) {
 			else Session(remember(open) { VeilClient(serverUrl, engine, open) })
 		}
 	}
-}
-
-@Composable
-private fun Session(client: VeilClient) {
-	Text("Vault open")
 }
