@@ -3,10 +3,14 @@ import com.spiritfenix.veil.client.chat.ChatsState
 import com.spiritfenix.veil.client.chat.ChatsViewModel
 import com.spiritfenix.veil.client.chat.HistoryStore
 import com.spiritfenix.veil.client.chat.StoredMessage
+import com.spiritfenix.veil.client.relay.RelayConnection
 import com.spiritfenix.veil.protocol.CURRENT_TERMS_VERSION
 import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -46,6 +50,37 @@ class ChatsViewModelTest {
 
 		assertEquals(listOf("carol@server", "bob@server"), chats.map { it.contact })
 		assertEquals(listOf(1, 1), chats.map { it.unread })
+	}
+
+	// ---- the connection
+
+	@Test
+	fun withoutAConnectionTheListSaysOffline() = runTest {
+		assertFalse(ChatsViewModel(client()).ready().online)
+	}
+
+	@Test
+	fun theListFollowsTheConnection() = runTest {
+		val client = client(MockEngine { request ->
+			if (request.url.encodedPath == "/v1/auth/register") accountCreated()
+			else respond("", HttpStatusCode.NotFound)
+		})
+		client.register("alice", "correct horse", CURRENT_TERMS_VERSION, ageConfirmed = true)
+		val viewModel = ChatsViewModel(client)
+
+		val connection = backgroundScope.launch { client.serve(RelayConnection(FakeWebSocketSession())) {} }
+		viewModel.state.first { it is ChatsState.Ready && it.online }
+
+		connection.cancelAndJoin()
+		viewModel.state.first { it is ChatsState.Ready && !it.online }
+	}
+
+	// shows that connect() really asks the client, which refuses when nobody is logged in
+	@Test
+	fun connectingNeedsALogin() = runTest {
+		val viewModel = ChatsViewModel(client())
+
+		assertFailsWith<IllegalStateException> { viewModel.connect() }
 	}
 
 	@Test
