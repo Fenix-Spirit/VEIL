@@ -193,6 +193,50 @@ class AuthViewModelTest {
 		assertEquals(1, requests)
 	}
 
+	// ---- the two refusals that had no test yet
+
+	/** A client on a device where alice has already registered. */
+	private suspend fun clientWithAnAccount(): VeilClient {
+		val client = clientFor(MockEngine { accountCreated() })
+		client.register("alice", "correct horse", CURRENT_TERMS_VERSION, ageConfirmed = true)
+		return client
+	}
+
+	@Test
+	fun aSecondAccountCannotBeRegisteredOnTheSameDevice() = runTest {
+		val viewModel = loadedViewModel(clientWithAnAccount())
+		viewModel.switchMode()    // it starts on login
+
+		viewModel.tryRegister(username = "bob")
+
+		assertEquals(AuthError.AccountAlreadyOnThisDevice, viewModel.answer().error)
+	}
+
+	@Test
+	fun anotherUserCannotLogInOnThisDevice() = runTest {
+		val viewModel = loadedViewModel(clientWithAnAccount())
+
+		viewModel.submit("bob", "correct horse", "", ageConfirmed = false)
+
+		assertEquals(AuthError.OtherAccountOnThisDevice, viewModel.answer().error)
+	}
+
+	@Test
+	fun theModeCannotBeSwitchedWhileWorking() = runTest {
+		val release = CompletableDeferred<Unit>()
+		val viewModel = loadedViewModel(clientFor(MockEngine {
+			release.await()
+			accountCreated()
+		}))
+		viewModel.tryRegister()
+
+		viewModel.switchMode()
+
+		assertEquals(AuthState.Form(registering = true, working = true), viewModel.state.value)
+		release.complete(Unit)
+		viewModel.answer()
+	}
+
 	@Test
 	fun theUserCanSwitchBetweenTheTwo() = runTest {
 		val viewModel = viewModel()

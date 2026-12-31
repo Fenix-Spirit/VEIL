@@ -79,6 +79,13 @@ class LoginRouteTest {
 		assertEquals(1, shapes.toSet().size, "the three failures must be indistinguishable")
 	}
 
+	// the length rule is for registering only: login tries whatever was typed
+	@Test
+	fun aShortPasswordIsJustAWrongPassword() = testApplication {
+		application { testModule(users = seededUsers()) }
+		assertEquals(HttpStatusCode.Unauthorized, jsonClient().login("alice", "abc").status)
+	}
+
 	@Test
 	fun anUnknownUserStillCostsOneVerify() = testApplication {
 		val counting = CountingHasher()
