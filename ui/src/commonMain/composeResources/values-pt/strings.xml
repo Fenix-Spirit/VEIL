@@ -27,4 +27,8 @@
     <string name="server_refused">O servidor não conseguiu processar o pedido. Tente novamente mais tarde.</string>
     <string name="no_chats">Sem conversas</string>
     <string name="connecting">A ligar...</string>
+    <string name="new_chat">Nova conversa</string>
+    <string name="start">Iniciar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="chat_with_yourself">Não pode iniciar uma conversa consigo próprio.</string>
 </resources>

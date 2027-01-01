@@ -64,7 +64,7 @@ val lightTheme = lightColorScheme(
 	inverseSurface = LightInk,
 	inverseOnSurface = LightTextOnInk,
 	inversePrimary = LightTextOnInk,
-	outline = LightBorder,
+	outline = LightMutedText,
 	outlineVariant = LightBorder,
 )
 internal val LightVeilColors = VeilColors(
@@ -123,7 +123,7 @@ val darkTheme = darkColorScheme(
 	inverseSurface = DarkInk,
 	inverseOnSurface = DarkTextOnInk,
 	inversePrimary = DarkTextOnInk,
-	outline = DarkBorder,
+	outline = DarkMutedText,
 	outlineVariant = DarkBorder,
 )
 internal val DarkVeilColors = VeilColors(

@@ -14,6 +14,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -21,6 +23,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,15 +35,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.spiritfenix.veil.client.VeilClient
 import com.spiritfenix.veil.client.chat.Chat
-import com.spiritfenix.veil.client.chat.ChatMessage
 import com.spiritfenix.veil.client.chat.ChatsState
 import com.spiritfenix.veil.client.chat.ChatsViewModel
-import com.spiritfenix.veil.client.chat.MessageState
+import com.spiritfenix.veil.client.chat.NewChat
 import com.spiritfenix.veil.client.conversation.MessageContent
 import com.spiritfenix.veil.ui.components.SkeletonBox
 import com.spiritfenix.veil.ui.generated.resources.*
 import com.spiritfenix.veil.ui.theme.VeilTheme
+import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZoneContext
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -47,37 +54,71 @@ import kotlin.time.Clock
 fun ChatsScreen(client: VeilClient, viewModel: ChatsViewModel = koinViewModel { parametersOf(client) }) {
 	LaunchedEffect(viewModel) { viewModel.connect() }
 	val state by viewModel.state.collectAsState()
-	ChatsContent(state, onOpenChat = {})
+	var asking by remember { mutableStateOf(false) }
+	var error by remember { mutableStateOf<NewChat?>(null) }
+	val scope = rememberCoroutineScope()
+	ChatsContent(
+		state = state,
+		onOpenChat = {},
+		onNewChat = {
+			error = null
+			asking = true
+		},
+	)
+
+	if (asking) {
+		NewChatDialog(
+			error = error,
+			onStart = { typed ->
+				scope.launch {
+					val result = viewModel.newChat(typed)
+					if (result is NewChat.Open) asking = false else error = result
+				}
+			},
+			onDismiss = { asking = false },
+		)
+	}
 }
 
 @Composable
-fun ChatsContent(state: ChatsState, onOpenChat: (contact: String) -> Unit) {
-	Column(){
-		when(state){
-			is ChatsState.Loading -> {
-				repeat(6) {
-					SkeletonBox(Modifier.fillMaxWidth().height(64.dp))
+fun ChatsContent(state: ChatsState, onOpenChat: (contact: String) -> Unit, onNewChat: () -> Unit) {
+	Box(Modifier.fillMaxSize()) {
+		Column(){
+			when(state){
+				is ChatsState.Loading -> {
+					repeat(6) {
+						SkeletonBox(Modifier.fillMaxWidth().height(64.dp))
+					}
 				}
-			}
-			is ChatsState.Ready -> {
-				if (!state.online) ConnectingBanner()
-				val chats = state.chats
-				if (chats.isNotEmpty()) {
-					LazyColumn {
-						items(chats, key = { it.contact }) { chat ->
-							ChatRow(chat, onClick = { onOpenChat(chat.contact) })
+				is ChatsState.Ready -> {
+					if (!state.online) ConnectingBanner()
+					val chats = state.chats
+					if (chats.isNotEmpty()) {
+						LazyColumn {
+							items(chats, key = { it.contact }) { chat ->
+								ChatRow(chat, onClick = { onOpenChat(chat.contact) })
+							}
+						}
+					} else {
+						Box(Modifier.fillMaxSize().testTag("empty"), contentAlignment = Alignment.Center) {
+							Text(
+								stringResource(Res.string.no_chats),
+								style = MaterialTheme.typography.bodyLarge,
+								color = MaterialTheme.colorScheme.onSurfaceVariant,
+							)
 						}
 					}
-				} else {
-					Box(Modifier.fillMaxSize().testTag("empty"), contentAlignment = Alignment.Center) {
-						Text(
-							stringResource(Res.string.no_chats),
-							style = MaterialTheme.typography.bodyLarge,
-							color = MaterialTheme.colorScheme.onSurfaceVariant,
-						)
-					}
 				}
 			}
+		}
+		FloatingActionButton(
+			onClick = onNewChat,
+			modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).testTag("newChat")
+		) {
+			Icon(
+				painterResource(Res.drawable.add),
+				contentDescription = stringResource(Res.string.new_chat),
+			)
 		}
 	}
 }

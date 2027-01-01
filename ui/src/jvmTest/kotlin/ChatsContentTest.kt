@@ -30,9 +30,11 @@ class ChatsContentTest {
 	private val bob = chat("bob@server", "see you tomorrow")
 	private val carol = chat("carol@server", "the photos are great")
 
+	private var newChats = 0
+
 	// inside the theme, as in the app: the rows read VeilTheme's colours and shapes
 	private fun ComposeUiTest.show(state: ChatsState) = setContent {
-		VeilTheme { ChatsContent(state, onOpenChat = { opened = it }) }
+		VeilTheme { ChatsContent(state, onOpenChat = { opened = it }, onNewChat = { newChats++ }) }
 	}
 
 	private fun ready(vararg chats: Chat, online: Boolean = true) = ChatsState.Ready(chats.toList(), online)
@@ -84,6 +86,15 @@ class ChatsContentTest {
 		show(ready(bob))
 
 		onNodeWithTag("unread", useUnmergedTree = true).assertDoesNotExist()
+	}
+
+	@Test
+	fun theNewChatButtonAsksForANewChat() = runComposeUiTest {
+		show(ready(bob))
+
+		onNodeWithTag("newChat").performClick()
+
+		runOnIdle { assertEquals(1, newChats) }
 	}
 
 	@Test

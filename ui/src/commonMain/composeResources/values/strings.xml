@@ -27,4 +27,8 @@
     <string name="server_refused">The server could not process the request. Please try again later.</string>
     <string name="no_chats">No chats yet</string>
     <string name="connecting">Connecting...</string>
+    <string name="new_chat">New chat</string>
+    <string name="start">Start</string>
+    <string name="cancel">Cancel</string>
+    <string name="chat_with_yourself">You cannot start a chat with yourself.</string>
 </resources>
