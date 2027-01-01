@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -59,6 +60,7 @@ fun ChatsContent(state: ChatsState, onOpenChat: (contact: String) -> Unit) {
 				}
 			}
 			is ChatsState.Ready -> {
+				if (!state.online) ConnectingBanner()
 				val chats = state.chats
 				if (chats.isNotEmpty()) {
 					LazyColumn {
@@ -138,6 +140,24 @@ private fun ChatRow(chat: Chat, onClick: () -> Unit) {
 					}
 				}
 			}
+		}
+	}
+}
+
+@Composable
+private fun ConnectingBanner() {
+	Surface(Modifier.fillMaxWidth().testTag("offline")) {
+		Row(
+			Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+			verticalAlignment = Alignment.CenterVertically,
+			horizontalArrangement = Arrangement.spacedBy(8.dp),
+		) {
+			CircularProgressIndicator(Modifier.size(12.dp), strokeWidth = 2.dp)
+			Text(
+				stringResource(Res.string.connecting),
+				style = MaterialTheme.typography.bodySmall,
+				color = MaterialTheme.colorScheme.onSurfaceVariant,
+			)
 		}
 	}
 }
