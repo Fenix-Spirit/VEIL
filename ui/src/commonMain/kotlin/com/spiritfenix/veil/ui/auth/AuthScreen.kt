@@ -36,6 +36,7 @@ import com.spiritfenix.veil.client.auth.AuthState
 import com.spiritfenix.veil.client.auth.AuthViewModel
 import com.spiritfenix.veil.protocol.MIN_PASSWORD_LENGTH
 import com.spiritfenix.veil.ui.components.SkeletonBox
+import com.spiritfenix.veil.ui.components.VeilTextButton
 import com.spiritfenix.veil.ui.generated.resources.Res
 import com.spiritfenix.veil.ui.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -135,11 +136,7 @@ fun AuthContent(
 					Spacer(modifier = Modifier.height(16.dp))
 					Row(verticalAlignment = Alignment.CenterVertically) {
 						Text(text = stringResource(Res.string.change_registration))
-						TextButton(
-							modifier = Modifier.testTag("switch"),
-							onClick = { onSwitchMode() },
-							enabled = !state.working
-						) {
+						VeilTextButton(onClick = { onSwitchMode() }, enabled = !state.working, modifier = Modifier.testTag("switch")) {
 							Text(text = stringResource(Res.string.login))
 						}
 					}
@@ -181,11 +178,7 @@ fun AuthContent(
 					Spacer(modifier = Modifier.height(16.dp))
 					Row(verticalAlignment = Alignment.CenterVertically) {
 						Text(text = stringResource(Res.string.change_login))
-						TextButton(
-							modifier = Modifier.testTag("switch"),
-							onClick = { onSwitchMode() },
-							enabled = !state.working
-						) {
+						VeilTextButton(onClick = { onSwitchMode() }, enabled = !state.working, modifier = Modifier.testTag("switch")) {
 							Text(text = stringResource(Res.string.register))
 						}
 					}
