@@ -2,6 +2,7 @@ import com.spiritfenix.veil.client.VeilClient
 import com.spiritfenix.veil.client.chat.ChatsState
 import com.spiritfenix.veil.client.chat.ChatsViewModel
 import com.spiritfenix.veil.client.chat.HistoryStore
+import com.spiritfenix.veil.client.chat.NewChat
 import com.spiritfenix.veil.client.chat.StoredMessage
 import com.spiritfenix.veil.client.relay.RelayConnection
 import com.spiritfenix.veil.protocol.CURRENT_TERMS_VERSION
@@ -81,6 +82,35 @@ class ChatsViewModelTest {
 		val viewModel = ChatsViewModel(client())
 
 		assertFailsWith<IllegalStateException> { viewModel.connect() }
+	}
+
+	// ---- starting a new chat
+
+	/** A view model for alice, whose handle is alice@server. */
+	private suspend fun alices(): ChatsViewModel {
+		val client = client(MockEngine { accountCreated() })
+		client.register("alice", "correct horse", CURRENT_TERMS_VERSION, ageConfirmed = true)
+		return ChatsViewModel(client)
+	}
+
+	@Test
+	fun aNameBecomesAHandleOnTheSameServer() = runTest {
+		assertEquals<NewChat>(NewChat.Open("bob@server"), alices().newChat("Bob"))
+	}
+
+	@Test
+	fun spacesAroundTheNameAreIgnored() = runTest {
+		assertEquals<NewChat>(NewChat.Open("bob@server"), alices().newChat("  bob "))
+	}
+
+	@Test
+	fun aNameThatCannotExistIsRefused() = runTest {
+		assertEquals<NewChat>(NewChat.InvalidUsername, alices().newChat("ana maria"))
+	}
+
+	@Test
+	fun youCannotStartAChatWithYourself() = runTest {
+		assertEquals<NewChat>(NewChat.Yourself, alices().newChat("Alice"))
 	}
 
 	@Test

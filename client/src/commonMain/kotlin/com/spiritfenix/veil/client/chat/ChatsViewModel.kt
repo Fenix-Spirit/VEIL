@@ -3,10 +3,12 @@ package com.spiritfenix.veil.client.chat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.spiritfenix.veil.client.VeilClient
+import com.spiritfenix.veil.protocol.normalizeUsername
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 sealed interface ChatsState {
@@ -28,5 +30,12 @@ class ChatsViewModel(private val client: VeilClient) : ViewModel() {
 
 	suspend fun connect() {
 		client.connect() {}
+	}
+
+	suspend fun newChat(username: String): NewChat {
+		val name = normalizeUsername(username.trim()) ?: return NewChat.InvalidUsername
+		val self = checkNotNull(client.watchLogin().first())
+		return if (name == self.substringBefore('@')) NewChat.Yourself
+		else NewChat.Open("$name@${self.substringAfter('@')}")
 	}
 }
