@@ -26,6 +26,7 @@ kotlin {
 			implementation(libs.compose.foundation)
 			implementation(libs.compose.material3)
 			implementation(libs.koin.compose)
+			implementation(libs.kotlinx.dateTime)
 		}
 		jvmTest.dependencies {
 			implementation(kotlin("test"))

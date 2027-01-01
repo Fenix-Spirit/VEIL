@@ -25,4 +25,5 @@
     <string name="other_account_on_this_device">Já existe outra conta ativa neste dispositivo.</string>
     <string name="server_unreachable">Não foi possível estabelecer ligação ao servidor. Verifique a sua ligação e tente novamente.</string>
     <string name="server_refused">O servidor não conseguiu processar o pedido. Tente novamente mais tarde.</string>
+    <string name="no_chats">Sem conversas</string>
 </resources>

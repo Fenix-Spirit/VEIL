@@ -40,9 +40,10 @@ fun typography(): Typography {
 		),
 		labelLarge = TextStyle(
 			fontFamily = dmSans,
-			fontWeight = FontWeight.Medium,
-			fontSize = 13.sp,
-			lineHeight = 18.sp,
+			fontWeight = FontWeight.SemiBold,
+			fontSize = 14.sp,
+			lineHeight = 20.sp,
+			letterSpacing = 0.1.sp,
 		),
 		displaySmall = TextStyle(
 			fontFamily = dmSans,
