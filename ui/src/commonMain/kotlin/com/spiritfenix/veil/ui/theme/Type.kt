@@ -18,39 +18,21 @@ fun typography(): Typography {
 		Font(Res.font.DMSans_Medium, FontWeight.Medium),
 		Font(Res.font.DMSans_SemiBold, FontWeight.SemiBold),
 	)
+	fun style(weight: FontWeight, size: Int, line: Int) =
+		TextStyle(fontFamily = dmSans, fontWeight = weight, fontSize = size.sp, lineHeight = line.sp)
+
+	val display = style(FontWeight.SemiBold, 28, 34)
+	val title = style(FontWeight.SemiBold, 20, 26)
+	val body = style(FontWeight.Normal, 15, 22)
+	val label = style(FontWeight.SemiBold, 14, 20).copy(letterSpacing = 0.1.sp)
+	val caption = style(FontWeight.Normal, 12, 16)
+
 	return Typography(
-		fontFamily = dmSans,
-		titleLarge = TextStyle(
-			fontFamily = dmSans,
-			fontWeight = FontWeight.SemiBold,
-			fontSize = 20.sp,
-			lineHeight = 26.sp,
-		),
-		bodyLarge = TextStyle(
-			fontFamily = dmSans,
-			fontWeight = FontWeight.Normal,
-			fontSize = 15.sp,
-			lineHeight = 22.sp,
-		),
-		bodySmall = TextStyle(
-			fontFamily = dmSans,
-			fontWeight = FontWeight.Normal,
-			fontSize = 12.sp,
-			lineHeight = 16.sp,
-		),
-		labelLarge = TextStyle(
-			fontFamily = dmSans,
-			fontWeight = FontWeight.SemiBold,
-			fontSize = 14.sp,
-			lineHeight = 20.sp,
-			letterSpacing = 0.1.sp,
-		),
-		displaySmall = TextStyle(
-			fontFamily = dmSans,
-			fontWeight = FontWeight.SemiBold,
-			fontSize = 28.sp,
-			lineHeight = 34.sp,
-		),
+		displayLarge = display, displayMedium = display, displaySmall = display,
+		headlineLarge = title, headlineMedium = title, headlineSmall = title,
+		titleLarge = title, titleMedium = label, titleSmall = label,
+		bodyLarge = body, bodyMedium = body, bodySmall = caption,
+		labelLarge = label, labelMedium = caption, labelSmall = caption,
 	)
 }
 
