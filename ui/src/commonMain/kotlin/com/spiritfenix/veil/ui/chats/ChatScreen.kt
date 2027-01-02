@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +38,7 @@ import com.spiritfenix.veil.client.chat.ChatsState
 import com.spiritfenix.veil.client.chat.ChatsViewModel
 import com.spiritfenix.veil.client.chat.NewChat
 import com.spiritfenix.veil.client.conversation.MessageContent
+import com.spiritfenix.veil.ui.components.ConnectingBanner
 import com.spiritfenix.veil.ui.components.SkeletonBox
 import com.spiritfenix.veil.ui.generated.resources.*
 import com.spiritfenix.veil.ui.theme.VeilTheme
@@ -181,24 +181,6 @@ private fun ChatRow(chat: Chat, onClick: () -> Unit) {
 					}
 				}
 			}
-		}
-	}
-}
-
-@Composable
-private fun ConnectingBanner() {
-	Surface(Modifier.fillMaxWidth().testTag("offline")) {
-		Row(
-			Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-			verticalAlignment = Alignment.CenterVertically,
-			horizontalArrangement = Arrangement.spacedBy(8.dp),
-		) {
-			CircularProgressIndicator(Modifier.size(12.dp), strokeWidth = 2.dp)
-			Text(
-				stringResource(Res.string.connecting),
-				style = MaterialTheme.typography.bodySmall,
-				color = MaterialTheme.colorScheme.onSurfaceVariant,
-			)
 		}
 	}
 }

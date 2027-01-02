@@ -31,4 +31,16 @@
     <string name="start">Start</string>
     <string name="cancel">Cancel</string>
     <string name="chat_with_yourself">You cannot start a chat with yourself.</string>
+    <string name="message_hint">Message</string>
+    <string name="send">Send</string>
+    <string name="back">Back</string>
+    <string name="retry">Try again</string>
+    <string name="dismiss">OK</string>
+    <string name="not_sent">Not sent</string>
+    <string name="unreadable">This message can't be read</string>
+    <string name="problem_unknown_contact">No one has that username.</string>
+    <string name="problem_too_long">The message is too long.</string>
+    <string name="problem_untrusted_keys">This contact's keys couldn't be verified.</string>
+    <string name="problem_newer_app">Update VEIL to message this contact.</string>
+    <string name="problem_server">The server refused the request. Try again later.</string>
 </resources>

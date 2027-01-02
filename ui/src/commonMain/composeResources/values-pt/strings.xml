@@ -31,4 +31,16 @@
     <string name="start">Iniciar</string>
     <string name="cancel">Cancelar</string>
     <string name="chat_with_yourself">Não pode iniciar uma conversa consigo próprio.</string>
+    <string name="back">Voltar</string>
+    <string name="dismiss">OK</string>
+    <string name="message_hint">Mensagem</string>
+    <string name="not_sent">Não enviada</string>
+    <string name="problem_newer_app">Atualize a aplicação para enviar mensagens a este contacto.</string>
+    <string name="problem_server">O servidor recusou o pedido. Tente mais tarde.</string>
+    <string name="problem_too_long">A mensagem é demasiado longa.</string>
+    <string name="problem_unknown_contact">Não existe ninguém com esse nome de utilizador.</string>
+    <string name="problem_untrusted_keys">Não foi possível verificar as chaves de segurança deste contacto.</string>
+    <string name="retry">Tentar novamente</string>
+    <string name="send">Enviar</string>
+    <string name="unreadable">Não é possível ler esta mensagem</string>
 </resources>
