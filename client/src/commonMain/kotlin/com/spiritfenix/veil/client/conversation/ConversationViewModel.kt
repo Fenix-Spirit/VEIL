@@ -14,7 +14,12 @@ import kotlinx.coroutines.launch
 
 sealed interface ConversationState {
     data object Loading	: ConversationState
-	data class Ready(val messages: List<ChatMessage>, val problem: SendProblem? = null, val returnedText: String? = null) : ConversationState
+	data class Ready(
+		val messages: List<ChatMessage>,
+		val problem: SendProblem? = null,
+		val returnedText: String? = null,
+		val online: Boolean = false
+	) : ConversationState
 }
 enum class SendProblem { UnknownContact, TextTooLong, UntrustedKeys, NeedsNewerApp, ServerError }
 private data class Failure(val problem: SendProblem, val returnedText: String? = null)
@@ -27,8 +32,8 @@ class ConversationViewModel(private val client: VeilClient, private val contact:
 
 	init {
 		viewModelScope.launch {
-			combine(client.watchMessages(contact, limit = 50), failure) {messages, fail ->
-				ConversationState.Ready(messages, fail?.problem, fail?.returnedText)
+			combine(client.watchMessages(contact, limit = 50), failure, client.watchConnection()) {messages, fail, online ->
+				ConversationState.Ready(messages, fail?.problem, fail?.returnedText, online)
 			}.collect { _state.value = it }
 		}
 	}
@@ -62,4 +67,10 @@ class ConversationViewModel(private val client: VeilClient, private val contact:
 	}
 
 	fun problemShown() { failure.value = null }
+
+	fun markAsRead() {
+		viewModelScope.launch {
+			client.markAsRead(contact)
+		}
+	}
 }

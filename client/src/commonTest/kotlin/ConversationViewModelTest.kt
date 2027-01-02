@@ -180,6 +180,49 @@ class ConversationViewModelTest {
 		assertNull(ready.returnedText, "the message stays in the chat")
 	}
 
+	// ---- the connection and read marks
+
+	@Test
+	fun theConversationFollowsTheConnection() = runTest {
+		val client = loggedIn()
+		val viewModel = ConversationViewModel(client, bob)
+		assertFalse(viewModel.ready().online)
+
+		connect(client)
+
+		viewModel.await { it.online }
+	}
+
+	/** Two messages from bob that alice hasn't read. */
+	private suspend fun saveTwoUnread() {
+		val history = HistoryStore(disk.openVault())
+		history.append(bob, StoredMessage("1", fromMe = false, timestampMillis = 1_000, text = "hi"))
+		history.append(bob, StoredMessage("2", fromMe = false, timestampMillis = 2_000, text = "there?"))
+	}
+
+	// the ViewModel stays alive after the screen is gone, so it must not mark anything by itself
+	@Test
+	fun loadingTheMessagesDoesNotMarkThemRead() = runTest {
+		saveTwoUnread()
+		val client = client()
+
+		ConversationViewModel(client, bob).await { it.messages.size == 2 }
+
+		assertEquals(2, client.chats().single().unread)
+	}
+
+	@Test
+	fun markingAsReadClearsTheCount() = runTest {
+		saveTwoUnread()
+		val client = client()
+		val viewModel = ConversationViewModel(client, bob)
+		viewModel.await { it.messages.size == 2 }
+
+		viewModel.markAsRead()
+
+		client.watchChats().first { it.single().unread == 0 }
+	}
+
 	// ---- trying again
 
 	/** A message that was saved but never reached the server. */
