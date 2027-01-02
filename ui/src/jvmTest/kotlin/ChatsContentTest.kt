@@ -32,9 +32,22 @@ class ChatsContentTest {
 
 	private var newChats = 0
 
+	private var logouts = 0
+
 	// inside the theme, as in the app: the rows read VeilTheme's colours and shapes
 	private fun ComposeUiTest.show(state: ChatsState) = setContent {
-		VeilTheme { ChatsContent(state, onOpenChat = { opened = it }, onNewChat = { newChats++ }) }
+		VeilTheme {
+			ChatsContent(state, onOpenChat = { opened = it }, onNewChat = { newChats++ }, onLogout = { logouts++ })
+		}
+	}
+
+	@Test
+	fun theLogoutButtonLogsOut() = runComposeUiTest {
+		show(ready(bob))
+
+		onNodeWithTag("logout").performClick()
+
+		runOnIdle { assertEquals(1, logouts) }
 	}
 
 	private fun ready(vararg chats: Chat, online: Boolean = true) = ChatsState.Ready(chats.toList(), online)

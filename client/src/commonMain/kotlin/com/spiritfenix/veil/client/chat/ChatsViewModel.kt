@@ -38,4 +38,10 @@ class ChatsViewModel(private val client: VeilClient) : ViewModel() {
 		return if (name == self.substringBefore('@')) NewChat.Yourself
 		else NewChat.Open("$name@${self.substringAfter('@')}")
 	}
+
+	fun logout() {
+		viewModelScope.launch {
+			client.logout()
+		}
+	}
 }

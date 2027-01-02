@@ -237,6 +237,18 @@ class AuthViewModelTest {
 		viewModel.answer()
 	}
 
+	// the ViewModel outlives a logout, so the screen asks it to look again
+	@Test
+	fun lookingAgainNoticesTheAccountThatNowExists() = runTest {
+		val client = clientFor(MockEngine { accountCreated() })
+		val viewModel = loadedViewModel(client)
+		client.register("alice", "correct horse", CURRENT_TERMS_VERSION, ageConfirmed = true)
+
+		viewModel.refresh()
+
+		viewModel.state.first { it == AuthState.Form(registering = false) }
+	}
+
 	@Test
 	fun theUserCanSwitchBetweenTheTwo() = runTest {
 		val viewModel = viewModel()

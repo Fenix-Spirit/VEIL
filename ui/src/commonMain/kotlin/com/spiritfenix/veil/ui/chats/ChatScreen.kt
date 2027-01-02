@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -63,6 +64,7 @@ fun ChatsScreen(client: VeilClient, onOpenChat: (String) -> Unit, viewModel: Cha
 			error = null
 			asking = true
 		},
+		onLogout = viewModel::logout,
 	)
 
 	if (asking) {
@@ -83,7 +85,7 @@ fun ChatsScreen(client: VeilClient, onOpenChat: (String) -> Unit, viewModel: Cha
 }
 
 @Composable
-fun ChatsContent(state: ChatsState, onOpenChat: (contact: String) -> Unit, onNewChat: () -> Unit) {
+fun ChatsContent(state: ChatsState, onOpenChat: (contact: String) -> Unit, onNewChat: () -> Unit, onLogout: () -> Unit) {
 	Box(Modifier.fillMaxSize()) {
 		Column(){
 			when(state){
@@ -93,6 +95,16 @@ fun ChatsContent(state: ChatsState, onOpenChat: (contact: String) -> Unit, onNew
 					}
 				}
 				is ChatsState.Ready -> {
+					Row(
+						modifier = Modifier.fillMaxWidth()
+					) {
+						IconButton(onClick = onLogout, modifier = Modifier.testTag("logout")) {
+							Icon(
+								painterResource(Res.drawable.logout),
+								contentDescription = stringResource(Res.string.logout),
+							)
+						}
+					}
 					if (!state.online) ConnectingBanner()
 					val chats = state.chats
 					if (chats.isNotEmpty()) {

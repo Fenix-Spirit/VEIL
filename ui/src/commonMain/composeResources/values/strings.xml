@@ -44,4 +44,5 @@
     <string name="problem_newer_app">Update VEIL to message this contact.</string>
     <string name="problem_server">The server refused the request. Try again later.</string>
     <string name="select_chat">Select a chat</string>
+    <string name="logout">Logout</string>
 </resources>

@@ -44,4 +44,5 @@
     <string name="send">Enviar</string>
     <string name="unreadable">Não é possível ler esta mensagem</string>
     <string name="select_chat">Selecione uma conversa</string>
+    <string name="logout">Terminar sessão</string>
 </resources>

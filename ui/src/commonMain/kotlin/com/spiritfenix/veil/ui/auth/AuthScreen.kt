@@ -22,6 +22,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +47,7 @@ import org.koin.core.parameter.parametersOf
 @Composable
 fun AuthScreen(client: VeilClient, viewModel: AuthViewModel = koinViewModel { parametersOf(client) }) {
 	val state by viewModel.state.collectAsState()
+	LaunchedEffect(viewModel) { viewModel.refresh() }
 	AuthContent(state, onSubmit = viewModel::submit, onSwitchMode = viewModel::switchMode)
 }
 

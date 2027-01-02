@@ -114,6 +114,16 @@ class ChatsViewModelTest {
 	}
 
 	@Test
+	fun loggingOutEndsTheSession() = runTest {
+		val client = client(MockEngine { accountCreated() })
+		client.register("alice", "correct horse", CURRENT_TERMS_VERSION, ageConfirmed = true)
+
+		ChatsViewModel(client).logout()
+
+		client.watchLogin().first { it == null }
+	}
+
+	@Test
 	fun aNewMessageAppearsByItself() = runTest {
 		val client = client(MockEngine { accountCreated() })
 		client.register("alice", "correct horse", CURRENT_TERMS_VERSION, ageConfirmed = true)

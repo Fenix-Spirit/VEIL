@@ -41,11 +41,7 @@ class AuthViewModel(private val client: VeilClient) : ViewModel() {
 	val state = _state.asStateFlow()
 
 	init {
-		viewModelScope.launch {
-			_state.value = if (client.hasAccount()) {
-				AuthState.Form(registering = false)
-			} else AuthState.Form(registering = true)
-		}
+		refresh()
 	}
 
 	private suspend fun register(username: String, password: String): AuthError? {
@@ -107,6 +103,14 @@ class AuthViewModel(private val client: VeilClient) : ViewModel() {
 				}
 			}
 			_state.value = form.copy(error = error)
+		}
+	}
+
+	fun refresh() {
+		viewModelScope.launch {
+			_state.value = if (client.hasAccount()) {
+				AuthState.Form(registering = false)
+			} else AuthState.Form(registering = true)
 		}
 	}
 }
