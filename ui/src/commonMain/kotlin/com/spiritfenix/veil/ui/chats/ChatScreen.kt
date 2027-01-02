@@ -51,15 +51,14 @@ import org.koin.core.parameter.parametersOf
 import kotlin.time.Clock
 
 @Composable
-fun ChatsScreen(client: VeilClient, viewModel: ChatsViewModel = koinViewModel { parametersOf(client) }) {
-	LaunchedEffect(viewModel) { viewModel.connect() }
+fun ChatsScreen(client: VeilClient, onOpenChat: (String) -> Unit, viewModel: ChatsViewModel = koinViewModel { parametersOf(client) }) {
 	val state by viewModel.state.collectAsState()
 	var asking by remember { mutableStateOf(false) }
 	var error by remember { mutableStateOf<NewChat?>(null) }
 	val scope = rememberCoroutineScope()
 	ChatsContent(
 		state = state,
-		onOpenChat = {},
+		onOpenChat = onOpenChat,
 		onNewChat = {
 			error = null
 			asking = true
@@ -72,7 +71,10 @@ fun ChatsScreen(client: VeilClient, viewModel: ChatsViewModel = koinViewModel { 
 			onStart = { typed ->
 				scope.launch {
 					val result = viewModel.newChat(typed)
-					if (result is NewChat.Open) asking = false else error = result
+					if (result is NewChat.Open) {
+						asking = false
+						onOpenChat(result.contact)
+					} else error = result
 				}
 			},
 			onDismiss = { asking = false },

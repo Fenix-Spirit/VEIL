@@ -11,6 +11,7 @@ import com.spiritfenix.veil.client.VeilClient
 import com.spiritfenix.veil.ui.auth.AuthScreen
 import com.spiritfenix.veil.ui.chats.ChatsScreen
 import com.spiritfenix.veil.ui.components.SkeletonBox
+import com.spiritfenix.veil.ui.home.HomeScreen
 import kotlinx.coroutines.flow.map
 
 sealed interface SessionState {
@@ -43,5 +44,5 @@ fun SessionContent(
 fun Session(client: VeilClient) {
 	val state by remember(client) { client.watchLogin().map { sessionState(it) } }
 		.collectAsState(initial = SessionState.Loading)
-	SessionContent(state = state, loggedOut = { AuthScreen(client) }, loggedIn = { ChatsScreen(client) })
+	SessionContent(state = state, loggedOut = { AuthScreen(client) }, loggedIn = { HomeScreen(client) })
 }
