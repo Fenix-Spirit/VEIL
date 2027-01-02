@@ -161,7 +161,9 @@ class ConversationViewModelTest {
 
 		viewModel.send("hi")
 
-		assertEquals(SendProblem.UntrustedKeys, viewModel.await { it.problem != null }.problem)
+		val ready = viewModel.await { it.problem != null }
+		assertEquals(SendProblem.UntrustedKeys, ready.problem)
+		assertNull(ready.returnedText, "the message stays in the chat")
 	}
 
 	@Test
@@ -173,7 +175,55 @@ class ConversationViewModelTest {
 
 		viewModel.send("hi")
 
-		assertEquals(SendProblem.NeedsNewerApp, viewModel.await { it.problem != null }.problem)
+		val ready = viewModel.await { it.problem != null }
+		assertEquals(SendProblem.NeedsNewerApp, ready.problem)
+		assertNull(ready.returnedText, "the message stays in the chat")
+	}
+
+	// ---- trying again
+
+	/** A message that was saved but never reached the server. */
+	private suspend fun saveNotSent() = HistoryStore(disk.openVault())
+		.append(bob, StoredMessage("id 1", fromMe = true, timestampMillis = 1_000, text = "hi Bob", sent = false))
+
+	@Test
+	fun tryingAgainPutsTheMessageBackInTheQueue() = runTest {
+		val client = loggedIn()
+		saveNotSent()
+		val viewModel = ConversationViewModel(client, bob)
+		viewModel.await { it.messages.singleOrNull()?.state == MessageState.NOT_SENT }
+
+		viewModel.sendAgain("id 1")
+
+		viewModel.await { it.messages.singleOrNull()?.state == MessageState.WAITING }
+	}
+
+	@Test
+	fun tryingAgainForAnUnknownContactGivesTheTextBack() = runTest {
+		val client = loggedIn()
+		saveNotSent()
+		val viewModel = ConversationViewModel(client, bob)
+		viewModel.await { it.messages.isNotEmpty() }
+		connect(client)
+
+		viewModel.sendAgain("id 1")
+
+		val ready = viewModel.await { it.problem != null && it.messages.isEmpty() }
+		assertEquals(SendProblem.UnknownContact, ready.problem)
+		assertEquals("hi Bob", ready.returnedText)
+	}
+
+	@Test
+	fun aServerErrorWhileTryingAgainIsReported() = runTest {
+		val client = loggedIn { respond("", HttpStatusCode.InternalServerError) }
+		saveNotSent()
+		val viewModel = ConversationViewModel(client, bob)
+		viewModel.await { it.messages.isNotEmpty() }
+		connect(client)
+
+		viewModel.sendAgain("id 1")
+
+		assertEquals(SendProblem.ServerError, viewModel.await { it.problem != null }.problem)
 	}
 
 	@Test

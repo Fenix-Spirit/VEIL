@@ -33,15 +33,14 @@ class ConversationViewModel(private val client: VeilClient, private val contact:
 		}
 	}
 
-	fun send(text: String) {
-		if (text.isBlank()) return
+	private fun attempt(text: String?, call: suspend () -> SendResult) {
 		viewModelScope.launch {
 			val failed = try {
-				when (client.send(contact, text)) {
+				when (call()) {
 					SendResult.UnknownContact -> Failure(SendProblem.UnknownContact, text)
-					SendResult.NeedsNewerApp -> Failure(SendProblem.NeedsNewerApp, text)
+					SendResult.NeedsNewerApp -> Failure(SendProblem.NeedsNewerApp)
 					SendResult.TextTooLong -> Failure(SendProblem.TextTooLong, text)
-					SendResult.UntrustedKeys -> Failure(SendProblem.UntrustedKeys, text)
+					SendResult.UntrustedKeys -> Failure(SendProblem.UntrustedKeys)
 					SendResult.Sent, SendResult.AlreadySending -> null
 				}
 			} catch (e: RequestFailed) {
@@ -49,6 +48,17 @@ class ConversationViewModel(private val client: VeilClient, private val contact:
 			}
 			if (failed != null) failure.value = failed
 		}
+	}
+
+	fun send(text: String) {
+		if (text.isBlank()) return
+		attempt(text) { client.send(contact, text) }
+	}
+
+	fun sendAgain(messageId: String) {
+		val message = (_state.value as? ConversationState.Ready)?.messages?.find { it.id == messageId }
+		val text = (message?.content as? MessageContent.Text)?.text
+		attempt(text) { client.sendAgain(contact, messageId) }
 	}
 
 	fun problemShown() { failure.value = null }
