@@ -69,4 +69,9 @@ internal class SessionKeeper(private val api: ServerApi, private val store: Sess
 	suspend fun isLoggedIn(): Boolean {
 		return store.load() != null
 	}
+	suspend fun end() = mutex.withLock{
+		store.delete()
+		_changes.update { it + 1 }
+		current = null
+	}
 }

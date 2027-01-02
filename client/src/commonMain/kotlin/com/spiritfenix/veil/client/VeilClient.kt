@@ -267,4 +267,13 @@ class VeilClient(serverUrl: String, engine: HttpClientEngine, vault: KeyVault) {
 	suspend fun hasAccount(): Boolean {
 		return accountStore.load() != null
 	}
+
+	suspend fun logout() {
+		try {
+			sessions.withToken { api.logout(it) }
+		} catch (e: RequestFailed) {
+			// offline, or already over: still forget it on this device
+		}
+		sessions.end()
+	}
 }

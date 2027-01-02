@@ -16,6 +16,7 @@ import io.ktor.client.request.*
 import io.ktor.http.*
 import io.ktor.http.HttpStatusCode.Companion.Conflict
 import io.ktor.http.HttpStatusCode.Companion.Created
+import io.ktor.http.HttpStatusCode.Companion.NoContent
 import io.ktor.http.HttpStatusCode.Companion.NotFound
 import io.ktor.http.HttpStatusCode.Companion.OK
 import io.ktor.http.HttpStatusCode.Companion.Unauthorized
@@ -139,5 +140,13 @@ internal class ServerApi(private val serverUrl: String, engine: HttpClientEngine
 			OK -> response.body<PrekeyCountResponse>().remaining
 			else -> throw RequestFailed(response.status.value)
 		}
+	}
+
+	suspend fun logout(accessToken: String) = request {
+		val response = client.post("/v1/auth/logout") {
+			bearerAuth(accessToken)
+		}
+		if (response.status != NoContent)
+			throw RequestFailed(response.status.value)
 	}
 }
