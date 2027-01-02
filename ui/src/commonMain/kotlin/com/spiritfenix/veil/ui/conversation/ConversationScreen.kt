@@ -84,7 +84,11 @@ fun ConversationContent(
 
 	Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
 		Column {
-			Row(modifier = Modifier.fillMaxWidth()) {
+			Row(
+				modifier = Modifier.fillMaxWidth(),
+				verticalAlignment = Alignment.CenterVertically,
+				horizontalArrangement = Arrangement.spacedBy(8.dp)
+			) {
 				IconButton(onClick = onBack, modifier = Modifier.testTag("back")) {
 					Icon(
 						painter = painterResource(Res.drawable.back),
